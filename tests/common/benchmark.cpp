@@ -158,17 +158,21 @@ static bool _use_cs_alt = false;  // CS pin for SPI switched by 'c', kept until 
 static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, uint pin_cs_alt)
 {
     const uint pin_cs = spi_config.pin_cs;
+    const bool has_cs_alt = pin_cs_alt != pin_cs;
     while (true) {
         const uint pin_cs_spi = _use_cs_alt ? pin_cs_alt : pin_cs;
         cout << "Type any character to start (*: SPI (auto select from SPI / SPI PIO), p: SPI PIO, d: SDIO, a: AUTO (SDIO, then SPI))" << endl;
-        cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
+        if (has_cs_alt) {
+            cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
+        }
         cout << "  Turn off the power before SDIO if the card has been accessed by SPI" << endl;
         int chr;
         while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
+        if (chr == 'c' && has_cs_alt) {
+            _use_cs_alt = !_use_cs_alt;
+            continue;
+        }
         switch (chr) {
-            case 'c':
-                _use_cs_alt = !_use_cs_alt;
-                break;
             case 'd':
                 return PICO_FATFS_IF_SDIO;
             case 'a':
@@ -305,7 +309,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #if PICO_FATFS_SDIO
         if (sdio_config != nullptr) {
             if (mode == PICO_FATFS_IF_SPI) {
-                cout << "Check CS pin (GP" << _config.pin_cs << ", switched by 'c' after reset)" << endl;
+                cout << "Check CS pin (GP" << _config.pin_cs << (pin_cs_alt != config.pin_cs ? ", switched by 'c' after reset" : "") << ")" << endl;
             } else {
                 cout << "Turn off the power and try again if the card has been accessed by SPI" << endl;
             }
