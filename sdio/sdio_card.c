@@ -26,7 +26,7 @@
 #include "sdio.pio.h"
 
 #ifndef SDIO_RX_DELAY_DEFAULT
-#define SDIO_RX_DELAY_DEFAULT 1     // sampling phase after raising the clock (see README)
+#define SDIO_RX_DELAY_DEFAULT 1     // sampling phase after raising the clock (see sdio/README.md)
 #endif
 #ifndef SDIO_RX_BYPASS_DEFAULT
 #define SDIO_RX_BYPASS_DEFAULT 0
@@ -741,7 +741,7 @@ int sdio_init(void)
     return SDIO_OK;
 }
 
-// rx timing index = delay * 2 + bypass, in order of sampling time (see README)
+// rx timing index = delay * 2 + bypass, in order of sampling time (see sdio/README.md)
 static inline void _set_rx_timing_index(unsigned idx)
 {
     sdio_set_rx_timing(idx >> 1, (idx & 1u) != 0);

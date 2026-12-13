@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+* Add SDIO (4-bit SD bus by PIO + DMA) as optional CMake target `pico_fatfs_sdio`
+* Add interface modes SPI / SDIO / AUTO (SDIO, then SPI if it fails) by `pico_fatfs_set_interface()`, and `pico_fatfs_get_active_interface()`
+* Add `pico_fatfs_set_sdio_config()`, `pico_fatfs_get_sdio_config()` and `pico_fatfs_load_auto_default()`
+* Add `pico_fatfs_set_spi_config()` (same as `pico_fatfs_set_config()`) and `pico_fatfs_get_spi_config()`
+* Add CMake target `pico_fatfs_diskio` for applications with their own FatFs
+* Add tests/test_sdio and tests/sdio_driver
+### Changed
+* SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
+* SPI PIO sets GPIO base of PIO for GP32 and above (rp2350B, not tested)
+* `pico_fatfs_reboot_spi()` does nothing and returns 0 if SPI is not initialized
 
 ## [fatfs-R0.15-1.0.3] - 2026-08-26
 ### Added
