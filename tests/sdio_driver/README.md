@@ -1,7 +1,7 @@
 ## SDIO driver test
 Test of the SDIO driver ([sdio/](../../sdio/)) to examine new boards and cards.
 
-* Pin assignment is the same as [test_sdio](../test_sdio/README.md). For other boards, modify `SDIO_CONFIG` in `main.cpp`
+* Pin assignment is the same as SDIO of [test_default](../test_default/README.md). For other boards, modify `SDIO_CONFIG` in `main.cpp`
 * Console is UART0 (GP0 / GP1, 115200 baud) or USB serial
 * Turn off the power of the board before the test if the card has been accessed by SPI
 

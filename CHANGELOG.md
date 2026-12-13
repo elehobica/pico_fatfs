@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Add `pico_fatfs_set_sdio_config()`, `pico_fatfs_get_sdio_config()` and `pico_fatfs_load_auto_default()`
 * Add `pico_fatfs_set_spi_config()` (same as `pico_fatfs_set_config()`) and `pico_fatfs_get_spi_config()`
 * Add CMake target `pico_fatfs_for_custom` for applications with customized FatFs
-* Add tests/test_sdio and tests/sdio_driver
+* Add tests/sdio_driver
 ### Changed
+* tests/test_default supports SPI, SPI PIO, SDIO and AUTO, selected at the prompt. Its default CS for SPI is changed from GP5 to GP7 (switched by `c`)
 * SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
 * SPI PIO sets GPIO base of PIO for GP32 and above (rp2350B, not tested)
 * `pico_fatfs_reboot_spi()` does nothing and returns 0 if SPI is not initialized

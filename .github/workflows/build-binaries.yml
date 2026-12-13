@@ -12,7 +12,7 @@ jobs:
   build-binaries:
     strategy:
       matrix:
-        project: [test_default, test_variation1, test_sdio, sdio_driver]
+        project: [test_default, test_variation1, sdio_driver]
         build: [build, build2]
         include:
           - build: build

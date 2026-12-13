@@ -151,8 +151,41 @@ static const char* _active_str(pico_fatfs_active_if_t active)
 }
 #endif
 
+#if PICO_FATFS_SDIO
+static bool _use_cs_alt = false;  // CS pin for SPI switched by 'c', kept until reset
+
+// select the interface at the prompt: spi_config is modified for SPI
+static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, uint pin_cs_alt)
+{
+    const uint pin_cs = spi_config.pin_cs;
+    while (true) {
+        const uint pin_cs_spi = _use_cs_alt ? pin_cs_alt : pin_cs;
+        cout << "Type any character to start (*: SPI (auto select from SPI / SPI PIO), p: SPI PIO, d: SDIO, a: AUTO (SDIO, then SPI))" << endl;
+        cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
+        cout << "  Turn off the power before SDIO if the card has been accessed by SPI" << endl;
+        int chr;
+        while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
+        switch (chr) {
+            case 'c':
+                _use_cs_alt = !_use_cs_alt;
+                break;
+            case 'd':
+                return PICO_FATFS_IF_SDIO;
+            case 'a':
+                return PICO_FATFS_IF_AUTO;
+            case 'p':
+                spi_config.spi_inst = NULL;
+                [[fallthrough]];
+            default:
+                spi_config.pin_cs = pin_cs_spi;
+                return PICO_FATFS_IF_SPI;
+        }
+    }
+}
+#endif
+
 // sdio_config: nullptr for SPI only
-static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, int mode)
+static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_config, uint pin_cs_alt)
 {
     pico_fatfs_spi_config_t _config = config;
 
@@ -201,29 +234,22 @@ static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, i
         uart_getc(uart0);
     }
 #if PICO_FATFS_SDIO
+    pico_fatfs_if_t mode = PICO_FATFS_IF_SPI;
     if (sdio_config != nullptr) {
-        cout << "Type any character to start (*: " << _mode_str((pico_fatfs_if_t) mode)
-             << ", s: SPI (auto select from SPI / SPI PIO), p: SPI PIO, d: SDIO)" << endl;
+        mode = _select_interface(_config, pin_cs_alt);
     } else
 #endif
-    cout << "Type any character to start (*: Auto select from SPI / SPI PIO, p: SPI PIO)" << endl;
-    while (!uart_is_readable_within_us(uart0, 1000)) {};
+    {
+        cout << "Type any character to start (*: Auto select from SPI / SPI PIO, p: SPI PIO)" << endl;
+        while (!uart_is_readable_within_us(uart0, 1000)) {};
 
-    int chr;
-    while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT) {}
+        int chr;
+        while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT) {}
 
-    if (chr == 'p') {
-        _config.spi_inst = NULL;
-    }
-#if PICO_FATFS_SDIO
-    if (sdio_config != nullptr) {
-        if (chr == 'p' || chr == 's') {
-            mode = PICO_FATFS_IF_SPI;
-        } else if (chr == 'd') {
-            mode = PICO_FATFS_IF_SDIO;
+        if (chr == 'p') {
+            _config.spi_inst = NULL;
         }
     }
-#endif
 
     ss << "=====================" << endl;
     ss << "== pico_fatfs_test ==" << endl;
@@ -231,17 +257,22 @@ static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, i
 
     ss << (_picoW ? PICOW_STR_LONG : PICO_STR_LONG) << endl;
 
+#if PICO_FATFS_SDIO
+    const bool use_spi = mode != PICO_FATFS_IF_SDIO;
+#else
+    const bool use_spi = true;
+#endif
     bool spi_configured = pico_fatfs_set_config(&_config);
-    if (spi_configured) {
-        ss << "SPI configured" << endl;
-    } else {
+    if (!spi_configured) {
         // modify if customized configuration for SPI PIO is needed
         pico_fatfs_config_spi_pio(SPI_PIO_DEFAULT_PIO, SPI_PIO_DEFAULT_SM);
-        ss << "SPI PIO configured" << endl;
     }
-    ss << "Configured clk_slow: " << fixed << setw(6) << setprecision(2)
-       << pico_fatfs_get_clk_slow_freq() / 1e3 << " KHz, clk_fast: " << setw(5) << setprecision(2)
-       << pico_fatfs_get_clk_fast_freq() / 1e6 << " MHz" << endl;
+    if (use_spi) {
+        ss << (spi_configured ? "SPI configured" : "SPI PIO configured") << endl;
+        ss << "Configured clk_slow: " << fixed << setw(6) << setprecision(2)
+           << pico_fatfs_get_clk_slow_freq() / 1e3 << " KHz, clk_fast: " << setw(5) << setprecision(2)
+           << pico_fatfs_get_clk_fast_freq() / 1e6 << " MHz" << endl;
+    }
 #if PICO_FATFS_SDIO
     if (sdio_config != nullptr) {
         const pico_fatfs_sdio_config_t* sc = (const pico_fatfs_sdio_config_t*) sdio_config;
@@ -249,10 +280,16 @@ static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, i
             cout << "SDIO configuration error" << endl;
             _error_blink(1);
         }
-        pico_fatfs_set_interface((pico_fatfs_if_t) mode);
-        ss << "SDIO pins: CLK GP" << sc->pin_clk << ", CMD GP" << sc->pin_cmd << ", DAT0-3 GP" << sc->pin_dat0
-           << "-" << sc->pin_dat0 + 3 << ", PIO" << PIO_NUM(sc->pio) << endl;
-        ss << "Interface mode: " << _mode_str((pico_fatfs_if_t) mode) << endl;
+        pico_fatfs_set_interface(mode);
+        ss << "Interface mode: " << _mode_str(mode) << endl;
+        if (use_spi) {
+            ss << "SPI pins: SCK GP" << _config.pin_sck << ", MOSI GP" << _config.pin_mosi << ", MISO GP" << _config.pin_miso
+               << ", CS GP" << _config.pin_cs << endl;
+        }
+        if (mode != PICO_FATFS_IF_SPI) {
+            ss << "SDIO pins: CLK GP" << sc->pin_clk << ", CMD GP" << sc->pin_cmd << ", DAT0-3 GP" << sc->pin_dat0
+               << "-" << sc->pin_dat0 + 3 << ", PIO" << PIO_NUM(sc->pio) << endl;
+        }
     }
 #endif
     flush_stream(ss);
@@ -265,6 +302,15 @@ static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, i
     }
     if (fr != FR_OK) {
         cout << "mount error " << fr << endl;
+#if PICO_FATFS_SDIO
+        if (sdio_config != nullptr) {
+            if (mode == PICO_FATFS_IF_SPI) {
+                cout << "Check CS pin (GP" << _config.pin_cs << ", switched by 'c' after reset)" << endl;
+            } else {
+                cout << "Turn off the power and try again if the card has been accessed by SPI" << endl;
+            }
+        }
+#endif
         _error_blink(1);
     }
 #if PICO_FATFS_SDIO
@@ -514,12 +560,12 @@ static int _benchmark(pico_fatfs_spi_config_t config, const void* sdio_config, i
 
 int benchmark(pico_fatfs_spi_config_t config)
 {
-    return _benchmark(config, nullptr, PICO_FATFS_IF_SPI);
+    return _benchmark(config, nullptr, config.pin_cs);
 }
 
 #if PICO_FATFS_SDIO
-int benchmark(pico_fatfs_spi_config_t spi_config, pico_fatfs_sdio_config_t sdio_config, pico_fatfs_if_t mode)
+int benchmark(const pico_fatfs_spi_config_t& spi_config, const pico_fatfs_sdio_config_t& sdio_config, uint pin_cs_alt)
 {
-    return _benchmark(spi_config, &sdio_config, mode);
+    return _benchmark(spi_config, &sdio_config, pin_cs_alt);
 }
 #endif
