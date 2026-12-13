@@ -59,6 +59,7 @@ Default pin assignment
 |  7 | GP5 | GPIO (Out) | CD/DAT3 (2) | CS |
 | 36 | 3V3(OUT) | 3.3V | VDD (4) | 3V3 |
 
+* Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * Pin configuration by user is available. See [SPI Configuration](#spi-configuration).
 * For SPI function configuration, the pin assignment needs to satisfy the below constraints, otherwise SPI PIO function will be configured implicitly even though `spi0` or `spi1` is designated.
 
@@ -138,6 +139,7 @@ Default pin assignment
 | 10 | GP7 | DAT3 | CD/DAT3 (2) |
 | 36 | 3V3(OUT) | 3.3V | VDD (4) |
 
+* Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
 * All 6 pins need to be within GP0 - GP31 or GP16 - GP47 (rp2350B).
 
@@ -192,6 +194,8 @@ Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, differe
 |  9 | GP6 | DAT2 | - | DAT2 (1) |
 | 10 | GP7 | DAT3 | GPIO (Out) CS | CD/DAT3 (2) |
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
+
+* Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 
 ### AUTO Usage
 `pico_fatfs_load_auto_default()` sets `PICO_FATFS_IF_AUTO` and the above pin assignment at once.
