@@ -10,7 +10,7 @@ This library supports:
 * Applicable for two types of SPI master functions
   * SPI function applied for compliant pin assignment with native SPI interface of Raspberry Pi Pico series
   * Otherwise, SPI PIO function applied for more flexible pin assignment
-* SDIO (4-bit SD bus by PIO + DMA) as an option, with fallback to SPI if needed (See [SDIO](#sdio) section)
+* SDIO (4-bit SD bus by PIO + DMA) as an option, with fallback to SPI if needed
 * SD, SDHC, SDXC card types
 * FAT16, FAT32, exFAT format types
 * Test projects for write / read speed benchmark
@@ -19,11 +19,53 @@ This library supports:
 * Raspberry Pi Pico / Pico W
 * Raspberry Pi Pico 2 / Pico 2W
 
-## Ciruit Diagram
+## Interface Selection
+Choose the interface by the wiring between Pico and microSD card, and see the section for it.
+
+| Wiring | Interface | Signals | Section |
+----|----|----|----
+| SPI only (default) | SPI or SPI PIO | 4 | [SPI](#spi) |
+| SDIO only | SDIO (4-bit SD bus by PIO + DMA) | 6 | [SDIO](#sdio) |
+| Both (recommended for new boards) | SDIO, then SPI or SPI PIO if SDIO fails | 6 | [SPI and SDIO (AUTO)](#spi-and-sdio-auto) |
+
+### CMake Targets
+
+| Target | Contents |
+----|----
+| `pico_fatfs` | FatFs with disk I/O by SPI / SPI PIO |
+| `pico_fatfs_diskio` | Disk I/O by SPI / SPI PIO only, for applications which provide their own FatFs (`ff.c`, `ff.h`, `diskio.h`, `ffconf.h`) |
+| `pico_fatfs_sdio` | SDIO, linked in addition to one of the above |
+
+```
+add_subdirectory(pico_fatfs)
+target_link_libraries(${PROJECT_NAME}
+    pico_fatfs
+    pico_fatfs_sdio  # only if SDIO is used
+)
+```
+* API and enumerators for SDIO are available only when `pico_fatfs_sdio` is linked, otherwise the build fails.
+* Without `pico_fatfs_sdio`, no SDIO code is included.
+
+### Interface Mode
+Select the mode by `pico_fatfs_set_interface()` before `f_mount()`.
+
+| Mode | Interface |
+----|----
+| `PICO_FATFS_IF_SPI` (default) | SPI or SPI PIO, selected by pin assignment |
+| `PICO_FATFS_IF_SDIO` | SDIO only |
+| `PICO_FATFS_IF_AUTO` | SDIO first, then SPI or SPI PIO if SDIO fails |
+
+`pico_fatfs_get_active_interface()` returns the interface actually used after `f_mount()` (`PICO_FATFS_ACTIVE_NONE`, `_SPI`, `_SPI_PIO` or `_SDIO`).
+
+### Wiring Note
+* Wire length between Pico and SD card is very sensitive. Short wiring as possible is desired, otherwise errors such as Mount error, Preallocation error and Write fail will occur.
+
+## SPI
+### SPI Circuit Diagram
 ![Circuit Diagram](doc/Pico_FatFs_Test_Schematic.png)
 
-## Pin Assignment
-### microSD card
+### SPI Pin Assignment
+Default pin assignment
 
 | Pico Pin # | Pin Name | Function | microSD connector | microSD SPI board |
 ----|----|----|----|----
@@ -34,19 +76,19 @@ This library supports:
 |  8 | GND | GND | VSS (6) | GND |
 | 36 | 3V3(OUT) | 3.3V | VDD (4) | 3V3 |
 
-#### Note
-* Pin configuration by user is available. See Configuration section.
-* Wire length between Pico and SD card is very sensitive. Short wiring as possible is desired, otherwise errors such as Mount error, Preallocation error and Write fail will occur.
+* Pin configuration by user is available. See [SPI Configuration](#spi-configuration).
+* For SPI function configuration, the pin assignment needs to satisfy the below constraints, otherwise SPI PIO function will be configured implicitly even though `spi0` or `spi1` is designated.
 
-### Serial (CP2102 module)
-| Pico Pin # | Pin Name | Function | CP2102 module |
+| SPI role | Pico pin category | GPx for SPI0 | GPx for SPI1 |
 ----|----|----|----
-|  1 | GP0 | UART0_TX | RXD |
-|  2 | GP1 | UART0_RX | TXD |
-|  3 | GND | GND | GND |
+|  MISO | SPIx_RX | 0, 4, 16, 20, (32, 36) | 8, 12, 24, 28, (40, 44)|
+|  SCK | SPIx_SCK | 2, 6, 18, 22, (34, 38) | 10, 14, 26, (30, 42, 46) |
+|  MOSI | SPIx_TX | 3, 7, 19, 23, (35, 39) | 11, 15, 27, (31, 43, 47) |
 
-## Configuration
-Configure function, clock and pin assignment by `pico_fatfs_set_config()` with `pico_fatfs_spi_config_t`
+(): rp2350 only
+
+### SPI Configuration
+Configure function, clock and pin assignment by `pico_fatfs_set_spi_config()` with `pico_fatfs_spi_config_t`
 
 ```
   pico_fatfs_spi_config_t config = {
@@ -59,15 +101,16 @@ Configure function, clock and pin assignment by `pico_fatfs_set_config()` with `
       PIN_SPI0_MOSI_DEFAULT,  // pin_mosi (SPIx_TX)
       true                    // pullup
   };
-  bool spi_configured = pico_fatfs_set_config(&config);
+  bool spi_configured = pico_fatfs_set_spi_config(&config);
 ```
+* `pico_fatfs_set_config()` is the same function, kept for compatibility.
 
-### SPI function or SPI PIO function
+#### SPI function or SPI PIO function
 * Choose `spi0`, `spi1` for SPI function or `NULL` explicitly for SPI PIO function
 * Note that SPI PIO function could be implicitly configured for the case of incompliant pin assignment for SPI function.
-* The return value of `pico_fatfs_set_config()` indicates finally configured function (true: SPI, false SPI PIO).
+* The return value of `pico_fatfs_set_spi_config()` indicates finally configured function (true: SPI, false SPI PIO).
 
-### SCK frequency configuration
+#### SCK frequency configuration
 * By default, `clk_slow` as `100 * KHZ` and `clk_fast` as `50 * MHZ` are used for the configuration.
 * For SPI function, the actual SPI clock frequency is set to clk_peri / 2N, which is determined by spi_set_baudrate() in ['pico-sdk/src/rp2_common/hardware_spi/spi.c'](https://github.com/raspberrypi/pico-sdk/blob/2062372d203b372849d573f252cf7c6dc2800c0a/src/rp2_common/hardware_spi/spi.c#L41).
   * For rp2040, 125 MHz / 4 is applied. SCK frequency is 31.25 MHz.
@@ -77,119 +120,131 @@ Configure function, clock and pin assignment by `pico_fatfs_set_config()` with `
   * For rp2350, SCK freq <= 150 MHz / 6 is applied. SCK frequency is 25.00 MHz.
 * The actual operating SCK frequency is available by `pico_fatfs_get_clk_fast_freq()` after `f_mount()`.
 
-### Pin assignment
-* For SPI function configuration, the pin assignment needs to satisfy the below constraints, otherwise SPI PIO function will be configured implicitly even though `spi0` or `spi1` is designated.
-
-| SPI role | Pico pin category | GPx for SPI0 | GPx for SPI1 |
-----|----|----|----
-|  MISO | SPIx_RX | 0, 4, 16, 20, (32, 36) | 8, 12, 24, 28, (40, 44)|
-|  SCK | SPIx_SCK | 2, 6, 18, 22, (34, 38) | 10, 14, 26, (30, 42, 46) |
-|  MOSI | SPIx_TX | 3, 7, 19, 23, (35, 39) | 11, 15, 27, (31, 43, 47) |
-
-(): rp2350 only
-
-### Pullup
+#### SPI pullup
 * Set `true` to use internal pullup for MISO and MOSI (recommended), otherwise, set `false` when external pullup resistors attached for MISO and MOSI as shown in [external pullup](doc/Pico_FatFs_Test_Schematic_w_pullup.png)
 
-### SPI PIO configuration
+#### SPI PIO configuration
 * Configure PIO and state machine by `pico_fatfs_config_spi_pio()` for the case of SPI PIO function.
 * Default is PIO0 (`SPI_PIO_DEFAULT_PIO`) and state machine 0 (`SPI_PIO_DEFAULT_SM`).
 * Only effective when SPI PIO function configured. No impact when SPI function is configured.
 
 ```
-  bool spi_configured = pico_fatfs_set_config(&config);
+  bool spi_configured = pico_fatfs_set_spi_config(&config);
   if (!spi_configured) {
       pico_fatfs_config_spi_pio(pio0, 0);  // PIO, sm
   }
 ```
 
 ## SDIO
-SDIO accesses the card by 4-bit SD bus with PIO and DMA. It is optional: without linking `pico_fatfs_sdio`, nothing is changed for SPI usage and no SDIO code is included.
+SDIO accesses the card by 4-bit SD bus with PIO and DMA. Link `pico_fatfs_sdio` to use it. See [sdio/README.md](sdio/README.md) for the design of the driver.
 
-### CMake targets
+### SDIO Circuit Diagram
+(To be added)
 
-| Target | Contents |
-----|----
-| `pico_fatfs` | FatFs with disk I/O by SPI / SPI PIO |
-| `pico_fatfs_diskio` | Disk I/O by SPI / SPI PIO only, for applications which provide their own FatFs (`ff.c`, `ff.h`, `diskio.h`, `ffconf.h`) |
-| `pico_fatfs_sdio` | SDIO, linked in addition to one of the above |
+### SDIO Pin Assignment
+Default pin assignment
 
-```
-add_subdirectory(pico_fatfs)
-target_link_libraries(${PROJECT_NAME}
-    pico_fatfs
-    pico_fatfs_sdio
-)
-```
-* API and enumerators for SDIO are available only when `pico_fatfs_sdio` is linked, otherwise the build fails.
-
-### Interface mode
-Select the mode by `pico_fatfs_set_interface()` before `f_mount()`.
-
-| Mode | Interface |
-----|----
-| `PICO_FATFS_IF_SPI` (default) | SPI or SPI PIO, selected by pin assignment |
-| `PICO_FATFS_IF_SDIO` | SDIO only |
-| `PICO_FATFS_IF_AUTO` | SDIO first, then SPI or SPI PIO if SDIO fails |
-
-`pico_fatfs_get_active_interface()` returns the interface actually used after `f_mount()` (`PICO_FATFS_ACTIVE_NONE`, `_SPI`, `_SPI_PIO` or `_SDIO`).
-
-### Pin assignment for SDIO
-
-| Pico Pin # | Pin Name | Both (recommended) | SPI only (default) | SDIO only (default) | microSD connector |
-----|----|----|----|----|----
-|  4 | GP2 | CLK / SCK | SCK | CLK | CLK (5) |
-|  5 | GP3 | CMD / MOSI | MOSI | CMD | CMD (3) |
-|  6 | GP4 | DAT0 / MISO | MISO | DAT0 | DAT0 (7) |
-|  7 | GP5 | DAT1 | CS | DAT1 | DAT1 (8), or CD/DAT3 (2) for SPI only |
-|  9 | GP6 | DAT2 | - | DAT2 | DAT2 (1) |
-| 10 | GP7 | DAT3 / CS | - | DAT3 | CD/DAT3 (2) |
+| Pico Pin # | Pin Name | Function | microSD connector |
+----|----|----|----
+|  4 | GP2 | CLK | CLK (5) |
+|  5 | GP3 | CMD | CMD (3) |
+|  6 | GP4 | DAT0 | DAT0 (7) |
+|  7 | GP5 | DAT1 | DAT1 (8) |
+|  9 | GP6 | DAT2 | DAT2 (1) |
+| 10 | GP7 | DAT3 | CD/DAT3 (2) |
+|  8 | GND | GND | VSS (6) |
+| 36 | 3V3(OUT) | 3.3V | VDD (4) |
 
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
 * All 6 pins need to be within GP0 - GP31 or GP16 - GP47 (rp2350B).
-* CMD and DAT0 to DAT3 need pullup. Set `pullup` to `true` for internal pullup, or `false` when external pullup resistors are attached.
 
-### Usage for the board wired for both SDIO and SPI
-`pico_fatfs_load_auto_default()` sets AUTO mode and the pins of "Both" in the above table at once.
+### SDIO Configuration
+Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and options by `pico_fatfs_set_sdio_config()` with `pico_fatfs_sdio_config_t` if the default is not suitable.
+
+```
+  pico_fatfs_sdio_config_t config = {
+      SDIO_DEFAULT_PIO,       // pio (pio0)
+      PIN_SDIO_CLK_DEFAULT,   // pin_clk
+      PIN_SDIO_CMD_DEFAULT,   // pin_cmd
+      PIN_SDIO_DAT0_DEFAULT,  // pin_dat0 (DAT0 to DAT3: pin_dat0 to pin_dat0 + 3)
+      true,                   // high_speed
+      true                    // pullup
+  };
+  bool valid = pico_fatfs_set_sdio_config(&config);  // false if pin assignment is invalid
+  pico_fatfs_set_interface(PICO_FATFS_IF_SDIO);
+```
+
+#### SDIO clock
+* High Speed (up to 50 MHz) is used if the card supports it and `high_speed` is `true`, otherwise Default Speed (up to 25 MHz). UHS-I modes are not available because they need 1.8V signals.
+  * For rp2040 (125 MHz), 41.67 MHz for High Speed and 25 MHz for Default Speed
+  * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
+* Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
+
+#### SDIO pullup
+* CMD and DAT0 to DAT3 need pullup. Set `true` to use internal pullup, otherwise, set `false` when external pullup resistors are attached.
+
+### SDIO Resources
+* PIO: 3 state machines, 30 of 32 instructions and IRQ flag 7 of one PIO. The default is PIO0, shared with SPI PIO as they are not used at the same time. Other programs hardly fit in the same PIO.
+* DMA: 5 channels
+* RAM: about 9 KB, including staging buffer of 4 KB (8 blocks) for data not aligned to 4 bytes. Define `PICO_FATFS_SDIO_STAGE_BLOCKS` to change the number of blocks (1 or more). With a smaller buffer, writing unaligned data becomes slower.
+* Flash: about 11 KB
+* PIO and DMA are claimed at `f_mount()`. If they are not available, SDIO fails without panic.
+
+## SPI and SDIO (AUTO)
+A board wired for both works by SDIO normally, and by SPI if SDIO is not available. Link `pico_fatfs_sdio` to use it.
+
+### AUTO Circuit Diagram
+(To be added)
+
+### AUTO Pin Assignment
+Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, different from the default of SPI only.
+
+| Pico Pin # | Pin Name | SDIO | SPI | microSD connector |
+----|----|----|----|----
+|  4 | GP2 | CLK | SPI0_SCK | CLK (5) |
+|  5 | GP3 | CMD | SPI0_TX | CMD (3) |
+|  6 | GP4 | DAT0 | SPI0_RX | DAT0 (7) |
+|  7 | GP5 | DAT1 | - | DAT1 (8) |
+|  9 | GP6 | DAT2 | - | DAT2 (1) |
+| 10 | GP7 | DAT3 | GPIO (Out) CS | CD/DAT3 (2) |
+|  8 | GND | GND | GND | VSS (6) |
+| 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
+
+### AUTO Usage
+`pico_fatfs_load_auto_default()` sets `PICO_FATFS_IF_AUTO` and the above pin assignment at once.
 
 ```
   pico_fatfs_load_auto_default();
   for (int i = 0; i < 5; i++) {
       fr = f_mount(&fs, "", 1);
       if (fr == FR_OK) { break; }
-      pico_fatfs_reboot_spi();  // no effect if SPI is not in use
+      pico_fatfs_reboot_spi();
   }
 ```
 
 To change some items, get the configuration, modify it and set it again before `f_mount()`.
 
 ```
-  pico_fatfs_sdio_config_t config;
-  pico_fatfs_get_sdio_config(&config);
-  config.pio = pio1;
-  bool valid = pico_fatfs_set_sdio_config(&config);  // false if pin assignment is invalid
+  pico_fatfs_sdio_config_t sdio_config;
+  pico_fatfs_get_sdio_config(&sdio_config);
+  sdio_config.pio = pio1;
+  pico_fatfs_set_sdio_config(&sdio_config);
 ```
-* SPI has `pico_fatfs_get_spi_config()` and `pico_fatfs_set_spi_config()` in the same way. `pico_fatfs_set_config()` is the same as `pico_fatfs_set_spi_config()`.
+* SPI has `pico_fatfs_get_spi_config()` and `pico_fatfs_set_spi_config()` in the same way.
 
-### Conditions of AUTO mode
+### AUTO Conditions
 * `pico_fatfs_load_auto_default()` or `pico_fatfs_set_sdio_config()` needs to be called, otherwise `f_mount()` fails.
 * Do not use it on a board wired only for SPI with the default pins, because the pins for SDIO are driven even if they are used for other purposes.
 * Once the card is accessed by SPI, it stays in SPI mode until its power is turned off. SDIO fails and SPI is used until then, even after reset of Pico.
 
-### SDIO clock
-* High Speed (up to 50 MHz) is used if the card supports it and `high_speed` is `true`, otherwise Default Speed (up to 25 MHz). UHS-I modes are not available because they need 1.8V signals.
-  * For rp2040 (125 MHz), 41.67 MHz for High Speed and 25 MHz for Default Speed
-  * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
-* Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
+## Serial (CP2102 module)
+Console of the test projects
 
-### Resources for SDIO
-* PIO: 3 state machines, 30 of 32 instructions and IRQ flag 7 of one PIO. The default is PIO0, shared with SPI PIO as they are not used at the same time. Other programs hardly fit in the same PIO.
-* DMA: 5 channels
-* RAM: about 9 KB, including staging buffer of 4 KB (8 blocks) for data not aligned to 4 bytes. Define `PICO_FATFS_SDIO_STAGE_BLOCKS` to change the number of blocks (1 or more). With a smaller buffer, writing unaligned data becomes slower.
-* Flash: about 11 KB
-* PIO and DMA are claimed at `f_mount()`. If they are not available, SDIO fails without panic, and SPI is used in AUTO mode.
-
-See [sdio/README.md](sdio/README.md) for the design of the driver.
+| Pico Pin # | Pin Name | Function | CP2102 module |
+----|----|----|----
+|  1 | GP0 | UART0_TX | RXD |
+|  2 | GP1 | UART0_RX | TXD |
+|  3 | GND | GND | GND |
 
 ## FatFs Function customization
 User can also override following functions as they are defined with _weak_ attribute.
