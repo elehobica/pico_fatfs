@@ -32,8 +32,8 @@ static constexpr bool PRE_ALLOCATE = true;
 static constexpr bool SKIP_FIRST_LATENCY = true;
 static constexpr size_t BUF_SIZE = 512;
 static constexpr uint32_t FILE_SIZE_MB = 5;
-static constexpr uint8_t WRITE_COUNT = 2;
-static constexpr uint8_t READ_COUNT = 2;
+static constexpr uint8_t WRITE_COUNT = 4;
+static constexpr uint8_t READ_COUNT = 4;
 static constexpr uint32_t FILE_SIZE = 1000000UL * FILE_SIZE_MB;
 
 static uint32_t _buf32[(BUF_SIZE + 3) / 4];

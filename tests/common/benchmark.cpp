@@ -50,10 +50,10 @@ const size_t BUF_SIZE = 512;
 const uint32_t FILE_SIZE_MB = 5;
 
 // Write pass count.
-const uint8_t WRITE_COUNT = 2;
+const uint8_t WRITE_COUNT = 4;
 
 // Read pass count.
-const uint8_t READ_COUNT = 2;
+const uint8_t READ_COUNT = 4;
 //==============================================================================
 // End of configuration constants.
 //------------------------------------------------------------------------------
