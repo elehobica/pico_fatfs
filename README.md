@@ -52,11 +52,11 @@ Default pin assignment
 
 | Pico Pin # | Pin Name | Function | microSD connector | microSD SPI board |
 ----|----|----|----|----
+|  3 | GND | GND | VSS (6) | GND |
 |  4 | GP2 | SPI0_SCK | CLK (5) | CLK |
 |  5 | GP3 | SPI0_TX | CMD (3) | MOSI |
 |  6 | GP4 | SPI0_RX | DAT0 (7) | MISO |
 |  7 | GP5 | GPIO (Out) | CD/DAT3 (2) | CS |
-|  8 | GND | GND | VSS (6) | GND |
 | 36 | 3V3(OUT) | 3.3V | VDD (4) | 3V3 |
 
 * Pin configuration by user is available. See [SPI Configuration](#spi-configuration).
@@ -129,13 +129,13 @@ Default pin assignment
 
 | Pico Pin # | Pin Name | Function | microSD connector |
 ----|----|----|----
+|  3 | GND | GND | VSS (6) |
 |  4 | GP2 | CLK | CLK (5) |
 |  5 | GP3 | CMD | CMD (3) |
 |  6 | GP4 | DAT0 | DAT0 (7) |
 |  7 | GP5 | DAT1 | DAT1 (8) |
 |  9 | GP6 | DAT2 | DAT2 (1) |
 | 10 | GP7 | DAT3 | CD/DAT3 (2) |
-|  8 | GND | GND | VSS (6) |
 | 36 | 3V3(OUT) | 3.3V | VDD (4) |
 
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
@@ -184,13 +184,13 @@ Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, differe
 
 | Pico Pin # | Pin Name | SDIO | SPI | microSD connector |
 ----|----|----|----|----
+|  3 | GND | GND | GND | VSS (6) |
 |  4 | GP2 | CLK | SPI0_SCK | CLK (5) |
 |  5 | GP3 | CMD | SPI0_TX | CMD (3) |
 |  6 | GP4 | DAT0 | SPI0_RX | DAT0 (7) |
 |  7 | GP5 | DAT1 | - | DAT1 (8) |
 |  9 | GP6 | DAT2 | - | DAT2 (1) |
 | 10 | GP7 | DAT3 | GPIO (Out) CS | CD/DAT3 (2) |
-|  8 | GND | GND | GND | VSS (6) |
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
 
 ### AUTO Usage
