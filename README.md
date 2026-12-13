@@ -324,23 +324,23 @@ $ make -j4
 ----|----|----|----|----|----|---|-----
 | <a href="doc/benchmark/01 - Memorex 2GB/" target="_blank">1</a> | <img src="doc/microsd/memorex_2g.jpg" width="60" /> | Memorex | - | 2GB | - | microSD | FAT16 |
 | <a href="doc/benchmark/02 - SanDisk 16GB/">2</a> | <img src="doc/microsd/sandisk_16g.jpg" width="60" /> | SanDisk | - | 16GB | - | microSDHC C4 | FAT32 |
-| <a href="doc/benchmark/03 - Samsung EVO Plus 32GB/">3</a> | <img src="doc/microsd/samsung_evo_plus_32g.jpg" width="60" /> | Sansung | EVO Plus | 32GB | MB-MC32GA | microSDHC UHS-I U1 | FAT32 |
-| <a href="doc/benchmark/04 - SanDisk High Endurance 64GB/">4</a> | <img src="doc/microsd/sandisk_high_endurance_64g.jpg" width="60" /> | SanDisk | High Endurance | 64GB | SDSQQNR-064G | microSDXC UHS-I C10 U3 V30 | exFAT |
-| <a href="doc/benchmark/05 - SanDisk Ultra 64GB/">5</a> | <img src="doc/microsd/sandisk_ultra_64g.jpg" width="60" /> | SanDisk | Ultra | 64GB | SDSQUAC-64G-GN6MN | microSDXC UHS-I A1 C10 U1 | exFAT |
-| <a href="doc/benchmark/06 - SanDisk Ultra 128GB/">6</a> | <img src="doc/microsd/sandisk_ultra_128g.jpg" width="60" /> | SanDisk | Ultra | 128GB | SDSQUNR-128G | microSDXC UHS-I C10 | exFAT |
-| <a href="doc/benchmark/07 - SanDisk Extreme 128GB/">7</a> | <img src="doc/microsd/sandisk_extreme_128g.jpg" width="60" /> | SanDisk | Extreme | 128GB | SDSQXAA-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
-| <a href="doc/benchmark/08 - Samsung EVO Plus 256GB/">8</a> | <img src="doc/microsd/samsung_evo_plus_256g.jpg" width="60" /> | Samsung | EVO Plus | 256GB | MB-MC256KA | microSDXC UHS-I A2 U3 V30 | exFAT |
-| <a href="doc/benchmark/09 - Kioxia Exceria G2 256GB/">9</a> | <img src="doc/microsd/kioxia_exceria_g2_256g.jpg" width="60" /> | Kioxia  | Exceria G2 | 256GB | LMEX2L256GG2 | microSDXC UHS-I U3 V30 | exFAT |
-| <a href="doc/benchmark/10 - SanDisk Extreme PRO 256GB/">10</a> | <img src="doc/microsd/sandisk_extreme_pro_256g.jpg" width="60" /> | SanDisk | Extreme PRO | 256GB | SDSQXCD-256G-GN6MA | microSDXC UHS-I A2 U3 V30 | exFAT |
-| <a href="doc/benchmark/11 - Samsung PRO Plus 256GB/">11</a> | <img src="doc/microsd/samsung_pro_plus_256g.jpg" width="60" /> | Samsung | PRO Plus | 256GB | MB-MD256SA | microSDXC UHS-I A2 U3 V30 | exFAT |
-| 12 | <img src="doc/microsd/kioxia_exceria_64g.png" width="60" /> | Kioxia | Exceria | 64GB | LMEX1L064GG2 | microSDXC UHS-I U1 | exFAT |
-| 13 | <img src="doc/microsd/kioxia_exceria_g3_256g.png" width="60" /> | Kioxia | Exceria G3 | 256GB | LMEX3L256GG4 | microSDXC UHS-I A2 U3 V30 | exFAT |
-| 14 | <img src="doc/microsd/kioxia_exceria_plus_64g.png" width="60" /> | Kioxia | Exceria PLUS | 64GB | LMPL1M064GG2 | microSDXC UHS-I U3 V30 | exFAT |
-| 15 | <img src="doc/microsd/kioxia_exceria_plus_g3_64g.png" width="60" /> | Kioxia | Exceria PLUS G3 | 64GB | LMPL3M064GG2 | microSDXC UHS-I A2 U3 V30 | exFAT |
-| 16 | <img src="doc/microsd/samsung_t7_128g.png" width="60" /> | Samsung | T7 | 128GB | MB-MB128T | microSDXC UHS-I A2 U3 V30 | exFAT |
-| 17 | <img src="doc/microsd/samsung_t9_128g.png" width="60" /> | Samsung | T9 | 128GB | MB-MH128T | microSDXC UHS-I A2 U3 V30 | exFAT |
-| 18 | <img src="doc/microsd/sandisk_extreme_go_128g.png" width="60" /> | SanDisk | Extreme GO | 128GB | SDSQXGN-128G-GN6MN | microSDXC UHS-I A2 V30 | exFAT |
-| 19 | <img src="doc/microsd/sandisk_ultra_go_128g.png" width="60" /> | SanDisk | Ultra GO | 128GB | SDSQUGN-128G-GN6MN | microSDXC UHS-I A1 V10 | exFAT |
+| <a href="doc/benchmark/03 - Samsung EVO Plus 32GB/">3</a> | <img src="doc/microsd/samsung_evo_plus_32g.jpg" width="60" /> | Samsung | EVO Plus | 32GB | MB-MC32GA | microSDHC UHS-I U1 | FAT32 |
+| <a href="doc/benchmark/04 - SanDisk Ultra 128GB/">4</a> | <img src="doc/microsd/sandisk_ultra_128g.jpg" width="60" /> | SanDisk | Ultra | 128GB | SDSQUNR-128G | microSDXC UHS-I C10 | exFAT |
+| 5 | <img src="doc/microsd/kioxia_exceria_64g.png" width="60" /> | Kioxia | Exceria | 64GB | LMEX1L064GG2 | microSDXC UHS-I U1 | exFAT |
+| <a href="doc/benchmark/06 - SanDisk Ultra 64GB/">6</a> | <img src="doc/microsd/sandisk_ultra_64g.jpg" width="60" /> | SanDisk | Ultra | 64GB | SDSQUAC-64G-GN6MN | microSDXC UHS-I A1 U1 | exFAT |
+| 7 | <img src="doc/microsd/sandisk_ultra_go_128g.png" width="60" /> | SanDisk | Ultra GO | 128GB | SDSQUGN-128G-GN6MN | microSDXC UHS-I A1 V10 | exFAT |
+| <a href="doc/benchmark/08 - Kioxia Exceria G2 256GB/">8</a> | <img src="doc/microsd/kioxia_exceria_g2_256g.jpg" width="60" /> | Kioxia  | Exceria G2 | 256GB | LMEX2L256GG2 | microSDXC UHS-I U3 V30 | exFAT |
+| 9 | <img src="doc/microsd/kioxia_exceria_plus_64g.png" width="60" /> | Kioxia | Exceria PLUS | 64GB | LMPL1M064GG2 | microSDXC UHS-I U3 V30 | exFAT |
+| <a href="doc/benchmark/10 - SanDisk High Endurance 64GB/">10</a> | <img src="doc/microsd/sandisk_high_endurance_64g.jpg" width="60" /> | SanDisk | High Endurance | 64GB | SDSQQNR-064G | microSDXC UHS-I U3 V30 | exFAT |
+| 11 | <img src="doc/microsd/kioxia_exceria_g3_256g.png" width="60" /> | Kioxia | Exceria G3 | 256GB | LMEX3L256GG4 | microSDXC UHS-I A2 U3 V30 | exFAT |
+| 12 | <img src="doc/microsd/kioxia_exceria_plus_g3_64g.png" width="60" /> | Kioxia | Exceria PLUS G3 | 64GB | LMPL3M064GG2 | microSDXC UHS-I A2 U3 V30 | exFAT |
+| <a href="doc/benchmark/13 - Samsung EVO Plus 256GB/">13</a> | <img src="doc/microsd/samsung_evo_plus_256g.jpg" width="60" /> | Samsung | EVO Plus | 256GB | MB-MC256KA | microSDXC UHS-I A2 U3 V30 | exFAT |
+| 14 | <img src="doc/microsd/samsung_t7_128g.png" width="60" /> | Samsung | T7 | 128GB | MB-MB128T | microSDXC UHS-I A2 U3 V30 | exFAT |
+| <a href="doc/benchmark/15 - Samsung PRO Plus 256GB/">15</a> | <img src="doc/microsd/samsung_pro_plus_256g.jpg" width="60" /> | Samsung | PRO Plus | 256GB | MB-MD256SA | microSDXC UHS-I A2 U3 V30 | exFAT |
+| 16 | <img src="doc/microsd/samsung_t9_128g.png" width="60" /> | Samsung | T9 | 128GB | MB-MH128T | microSDXC UHS-I A2 U3 V30 | exFAT |
+| <a href="doc/benchmark/17 - SanDisk Extreme 128GB/">17</a> | <img src="doc/microsd/sandisk_extreme_128g.jpg" width="60" /> | SanDisk | Extreme | 128GB | SDSQXAA-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
+| 18 | <img src="doc/microsd/sandisk_extreme_go_128g.png" width="60" /> | SanDisk | Extreme GO | 128GB | SDSQXGN-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
+| <a href="doc/benchmark/19 - SanDisk Extreme PRO 256GB/">19</a> | <img src="doc/microsd/sandisk_extreme_pro_256g.jpg" width="60" /> | SanDisk | Extreme PRO | 256GB | SDSQXCD-256G-GN6MA | microSDXC UHS-I A2 U3 V30 | exFAT |
 
 * For Samsung PRO Plus, benchmark tests are measured every time after power cycle, otherwise the write performance becomes illegally high due to internal cache? in case of same contents writing.
 
