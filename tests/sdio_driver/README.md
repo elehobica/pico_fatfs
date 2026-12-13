@@ -3,7 +3,7 @@ Test of the SDIO driver ([sdio/](../../sdio/)) to examine new boards and cards.
 
 * Pin assignment is the same as SDIO of [test_default](../test_default/README.md). For other boards, modify `SDIO_CONFIG` in `main.cpp`
 * Console is UART0 (GP0 / GP1, 115200 baud) or USB serial
-* Turn off the power of the board before the test if the card has been accessed by SPI
+* The power of the card is cycled once at startup by the [power switch](../test_default/README.md#card-power-switch). Without it, turn off the power of the board before the test if the card has been accessed by SPI
 
 | Key | Function |
 ----|----

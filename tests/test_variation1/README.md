@@ -8,16 +8,20 @@ Same as [test_default](../test_default/README.md) except for the pin assignment 
 ----|----|----|----|----
 |  7 | GP5 | CLK | SCK | CLK (5) |
 |  8 | GND | GND | GND | VSS (6) |
+| 22 | GP17 | Power switch (optional) | Power switch (optional) | - |
 | 24 | GP18 | CMD | MOSI | CMD (3) |
 | 25 | GP19 | DAT0 | MISO | DAT0 (7) |
 | 26 | GP20 | DAT1 | - | DAT1 (8) |
 | 27 | GP21 | DAT2 | - | DAT2 (1) |
 | 29 | GP22 | DAT3 | CS | CD/DAT3 (2) |
-| 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
+| 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) (via power switch if used) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 8.
 * SPI always works by SPI PIO because the pins do not match SPI function.
 * For a board wired for SPI only, do not select SDIO or AUTO: GP19 - GP22 are driven as outputs.
+
+## Card Power Switch
+This is optional. Same as [Card Power Switch](../test_default/README.md#card-power-switch) of test_default except that the gate is connected to GP17 (pin 22).
 
 ## Key at the prompt
 Console is UART0 (GP0 / GP1, 115200 baud)
@@ -27,5 +31,3 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `*` (any other key), `p` | start by SPI PIO |
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI PIO if SDIO fails) |
-
-* Once the card is accessed by SPI, it stays in SPI mode until its power is turned off, and SDIO fails. Turn off the power of the board before testing SDIO again.

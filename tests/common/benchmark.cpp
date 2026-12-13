@@ -15,6 +15,7 @@ using namespace std;
 
 #include "tf_card.h"
 #include "ff.h"
+#include "card_power.h"
 #if PICO_FATFS_SDIO
 #include "sdio_card.h"
 #endif
@@ -165,7 +166,6 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         if (has_cs_alt) {
             cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
         }
-        cout << "  Turn off the power before SDIO if the card has been accessed by SPI" << endl;
         int chr;
         while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
         if (chr == 'c' && has_cs_alt) {
@@ -189,7 +189,8 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
 #endif
 
 // sdio_config: nullptr for SPI only
-static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_config, uint pin_cs_alt)
+// power: nullptr if the power of the card is not switched
+static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_config, uint pin_cs_alt, CardPower* power)
 {
     pico_fatfs_spi_config_t _config = config;
 
@@ -232,6 +233,9 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     }
     _set_led(false);
 
+    if (power != nullptr) {
+        power->off();
+    }
 
     // Discard any input.
     while (uart_is_readable(uart0)) {
@@ -298,6 +302,10 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #endif
     flush_stream(ss);
 
+    if (power != nullptr) {
+        cout << "Card power ON" << endl;
+        power->on();
+    }
     for (int i = 0; i < 5; i++) {
         fr = f_mount(&fs, "", 1);
         if (fr == FR_OK) { break; }
@@ -311,7 +319,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
             if (mode == PICO_FATFS_IF_SPI) {
                 cout << "Check CS pin (GP" << _config.pin_cs << (pin_cs_alt != config.pin_cs ? ", switched by 'c' after reset" : "") << ")" << endl;
             } else {
-                cout << "Turn off the power and try again if the card has been accessed by SPI" << endl;
+                cout << "Turn off the power and try again if the card has been accessed by SPI without power switch" << endl;
             }
         }
 #endif
@@ -558,18 +566,31 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     
     sleep_ms(250);
     f_close(&fil);
+    f_unmount("");
+
+    if (power != nullptr) {
+        sleep_ms(500);  // for internal operation of the card
+        pico_fatfs_set_interface(PICO_FATFS_IF_SPI);  // release SDIO
+        power->off();
+        cout << "Card power OFF" << endl;
+    }
 
     return 0;
 }
 
 int benchmark(pico_fatfs_spi_config_t config)
 {
-    return _benchmark(config, nullptr, config.pin_cs);
+    return _benchmark(config, nullptr, config.pin_cs, nullptr);
 }
 
 #if PICO_FATFS_SDIO
-int benchmark(const pico_fatfs_spi_config_t& spi_config, const pico_fatfs_sdio_config_t& sdio_config, uint pin_cs_alt)
+int benchmark(const pico_fatfs_spi_config_t& spi_config, const pico_fatfs_sdio_config_t& sdio_config, uint pin_cs_alt, uint pin_power_n)
 {
-    return _benchmark(spi_config, &sdio_config, pin_cs_alt);
+    const uint64_t pin_mask =
+        (1ull << spi_config.pin_sck) | (1ull << spi_config.pin_mosi) | (1ull << spi_config.pin_miso) |
+        (1ull << spi_config.pin_cs) | (1ull << pin_cs_alt) |
+        (1ull << sdio_config.pin_clk) | (1ull << sdio_config.pin_cmd) | (0xfull << sdio_config.pin_dat0);
+    CardPower power(pin_power_n, sdio_config.pin_clk, pin_mask);
+    return _benchmark(spi_config, &sdio_config, pin_cs_alt, &power);
 }
 #endif

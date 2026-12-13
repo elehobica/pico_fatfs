@@ -4,6 +4,8 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 ## Circuit Diagram
 ![Circuit Diagram](../../doc/Pico_FatFs_AUTO_Schematic.png)
 
+* [Card Power Switch](#card-power-switch) (optional) is not shown in the diagram.
+
 ## Pin Assignment (for both SDIO and SPI)
 ### microSD card
 
@@ -16,11 +18,30 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 |  7 | GP5 | DAT1 | - | DAT1 (8) |
 |  9 | GP6 | DAT2 | - | DAT2 (1) |
 | 10 | GP7 | DAT3 | GPIO (Out) CS | CD/DAT3 (2) |
-| 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
+| 11 | GP8 | Power switch (optional) | Power switch (optional) | - |
+| 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) (via power switch if used) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * For a board wired for SPI only ([SPI Pin Assignment](../../README.md#spi-pin-assignment)), CS is GP5. Type `c` to switch CS to GP5 before starting SPI or SPI PIO. Do not select SDIO or AUTO on such a board: GP5 - GP7 are driven as outputs.
 * For other boards, modify the configuration in `main.cpp`.
+
+## Card Power Switch
+This is optional, and only for the tests. The library does not control the power of the card.
+
+Once the card is accessed by SPI, it stays in SPI mode until its power is turned off, and SDIO fails. Some cards also show illegally high performance from the second test due to internal cache. To avoid them, the power of the card is turned off between the tests by a high side switch with P-channel MOSFET.
+
+| P-channel MOSFET | Connected to |
+----|----
+| Source | 3V3(OUT) (pin 36) |
+| Drain | VDD (4) of microSD connector |
+| Gate | GP8 (pin 11), and 10 Kohm pullup to 3V3(OUT) |
+
+* Low: ON, High: OFF. The card is OFF until the test starts, and at least for 2 sec between the tests.
+* Use a MOSFET specified for gate drive of 2.5V or lower, and for 200 mA or more.
+* Use 10 Kohm or lower for the pullup of the gate. GPIO is pulled down internally after reset, and a higher resistance may turn on the MOSFET.
+* Do not supply the card directly from GPIO, whose output current is not enough.
+* External pullup resistors of the signals, if any, need to be connected to VDD of the card, not to 3V3(OUT).
+* Without the switch (VDD connected directly to 3V3(OUT)), the tests still work, but turn off the power of the board before SDIO if the card has been accessed by SPI.
 
 ## Key at the prompt
 Console is UART0 (GP0 / GP1, 115200 baud)
@@ -32,5 +53,3 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI if SDIO fails). CS is always GP7 |
 | `c` | switch CS pin for SPI and SPI PIO between GP7 (default) and GP5, kept until reset |
-
-* Once the card is accessed by SPI, it stays in SPI mode until its power is turned off, and SDIO fails. Turn off the power of the board before testing SDIO again.

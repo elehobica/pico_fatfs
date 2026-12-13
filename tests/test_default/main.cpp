@@ -17,9 +17,10 @@ int main()
     //sdio_config.pio = pio1;
     //sdio_config.high_speed = false;
     const uint pin_cs_alt = PIN_SPI0_CS_DEFAULT;  // GP5: CS of a board wired for SPI only, switched by 'c' at the prompt
+    const uint pin_power_n = 8;  // gate of P-channel MOSFET for the power of the card (Low: ON, High: OFF)
 
     while (true) {
-        benchmark(spi_config, sdio_config, pin_cs_alt);
+        benchmark(spi_config, sdio_config, pin_cs_alt, pin_power_n);
     }
 
     return 0;

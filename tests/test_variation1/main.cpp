@@ -24,9 +24,10 @@ int main()
         true,  // use High Speed if the card supports it
         true   // use internal pullup
     };
+    const uint pin_power_n = 17;  // gate of P-channel MOSFET for the power of the card (Low: ON, High: OFF)
 
     while (true) {
-        benchmark(spi_config, sdio_config, spi_config.pin_cs);  // no alternative CS pin
+        benchmark(spi_config, sdio_config, spi_config.pin_cs, pin_power_n);  // no alternative CS pin
     }
 
     return 0;

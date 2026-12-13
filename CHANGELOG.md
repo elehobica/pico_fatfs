@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Add tests/sdio_driver and tests/build_spi_only (build check without SDIO)
 ### Changed
 * tests/test_default and tests/test_variation1 support SPI, SPI PIO, SDIO and AUTO, selected at the prompt. The default CS for SPI of test_default is changed from GP5 to GP7 (switched by `c`)
+* The tests turn off the power of the card between the tests by optional P-channel MOSFET (GP8 for test_default, GP17 for test_variation1)
 * SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
 * SPI PIO sets GPIO base of PIO for GP32 and above (rp2350B, not tested)
 * `pico_fatfs_reboot_spi()` does nothing and returns 0 if SPI is not initialized

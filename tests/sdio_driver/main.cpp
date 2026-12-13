@@ -21,9 +21,11 @@
 #include "sdio_card.h"
 #include "tf_card.h"
 #include "fatfs_bench.h"
+#include "../common/card_power.h"
 
 // modify below for other boards: PIO, CLK, CMD, DAT0 (DAT0 - DAT3 consecutive), High Speed, internal pull-ups
 static const sdio_card_config_t SDIO_CONFIG = {pio0, 2, 3, 4, true, true};
+static constexpr uint PIN_POWER_N = 8;  // gate of P-channel MOSFET for the power of the card (Low: ON, High: OFF)
 
 static constexpr uint32_t BUF_BLOCKS = SDIO_MAX_BLOCKS;
 static uint32_t _buf[BUF_BLOCKS * SDIO_BLOCK_SIZE / 4];
@@ -361,6 +363,11 @@ static void _help()
 int main()
 {
     stdio_init_all();
+    // power cycle of the card, then keep it on
+    CardPower power(PIN_POWER_N, SDIO_CONFIG.pin_clk,
+                    (1ull << SDIO_CONFIG.pin_clk) | (1ull << SDIO_CONFIG.pin_cmd) | (0xfull << SDIO_CONFIG.pin_dat0));
+    power.off();
+    power.on();
     if (!sdio_set_config(&SDIO_CONFIG)) {
         while (true) {
             printf("invalid SDIO_CONFIG\n");
