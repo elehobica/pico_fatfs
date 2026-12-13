@@ -20,21 +20,13 @@ This library supports:
 * Raspberry Pi Pico 2 / Pico 2W
 
 ## Interface Selection
-Choose the interface by the wiring between Pico and microSD card, and see the section for it.
+Choose the interface by the wiring between Pico and microSD card.
 
-| Wiring | Interface | Signals | Section |
-----|----|----|----
-| SPI only (default) | SPI or SPI PIO | 4 | [SPI](#spi) |
-| SDIO only | SDIO (4-bit SD bus by PIO + DMA) | 6 | [SDIO](#sdio) |
-| Both (recommended for new boards) | SDIO, then SPI or SPI PIO if SDIO fails | 6 | [SPI and SDIO (AUTO)](#spi-and-sdio-auto) |
-
-### CMake Targets
-
-| Target | Contents |
-----|----
-| `pico_fatfs` | FatFs with disk I/O by SPI / SPI PIO |
-| `pico_fatfs_diskio` | Disk I/O by SPI / SPI PIO only, for applications which provide their own FatFs (`ff.c`, `ff.h`, `diskio.h`, `ffconf.h`) |
-| `pico_fatfs_sdio` | SDIO, linked in addition to one of the above |
+| Wiring | CMake targets to link | Call before `f_mount()` | Interface used | Section |
+----|----|----|----|----
+| SPI only | `pico_fatfs` | (not needed) | SPI or SPI PIO | [SPI](#spi) |
+| SDIO only | `pico_fatfs`, `pico_fatfs_sdio` | `pico_fatfs_set_interface(PICO_FATFS_IF_SDIO)` | SDIO | [SDIO](#sdio) |
+| Both (recommended for new boards) | `pico_fatfs`, `pico_fatfs_sdio` | `pico_fatfs_load_auto_default()` | SDIO, then SPI or SPI PIO if SDIO fails | [SPI and SDIO (AUTO)](#spi-and-sdio-auto) |
 
 ```
 add_subdirectory(pico_fatfs)
@@ -43,19 +35,10 @@ target_link_libraries(${PROJECT_NAME}
     pico_fatfs_sdio  # only if SDIO is used
 )
 ```
-* API and enumerators for SDIO are available only when `pico_fatfs_sdio` is linked, otherwise the build fails.
-* Without `pico_fatfs_sdio`, no SDIO code is included.
-
-### Interface Mode
-Select the mode by `pico_fatfs_set_interface()` before `f_mount()`.
-
-| Mode | Interface |
-----|----
-| `PICO_FATFS_IF_SPI` (default) | SPI or SPI PIO, selected by pin assignment |
-| `PICO_FATFS_IF_SDIO` | SDIO only |
-| `PICO_FATFS_IF_AUTO` | SDIO first, then SPI or SPI PIO if SDIO fails |
-
-`pico_fatfs_get_active_interface()` returns the interface actually used after `f_mount()` (`PICO_FATFS_ACTIVE_NONE`, `_SPI`, `_SPI_PIO` or `_SDIO`).
+* `pico_fatfs_sdio` adds SDIO to `pico_fatfs`. SPI is still available and used by default unless the function in the table is called.
+* API for SDIO is available only when `pico_fatfs_sdio` is linked, otherwise the build fails.
+* `pico_fatfs_get_active_interface()` returns the interface actually used after `f_mount()` (`PICO_FATFS_ACTIVE_NONE`, `_SPI`, `_SPI_PIO` or `_SDIO`).
+* To use customized FatFs source code or configuration, see [Use your own FatFs](#use-your-own-fatfs).
 
 ### Wiring Note
 * Wire length between Pico and SD card is very sensitive. Short wiring as possible is desired, otherwise errors such as Mount error, Preallocation error and Write fail will occur.
@@ -246,9 +229,30 @@ Console of the test projects
 |  2 | GP1 | UART0_RX | TXD |
 |  3 | GND | GND | GND |
 
-## FatFs Function customization
+## FatFs Customization
+### Override functions
 User can also override following functions as they are defined with _weak_ attribute.
 * `DWORD get_fattime()` in [diskio_dispatch.c](diskio_dispatch.c)
+
+### Use your own FatFs
+To modify the source code of FatFs or its configuration (`ffconf.h`), link `pico_fatfs_for_custom` instead of `pico_fatfs`, and provide FatFs in your project.
+
+```
+target_sources(${PROJECT_NAME} PRIVATE
+    my_fatfs/ff.c
+    my_fatfs/ffsystem.c
+    my_fatfs/ffunicode.c
+)
+target_include_directories(${PROJECT_NAME} PRIVATE
+    my_fatfs  # ff.h, diskio.h, ffconf.h
+)
+target_link_libraries(${PROJECT_NAME}
+    pico_fatfs_for_custom
+    pico_fatfs_sdio  # only if SDIO is used
+)
+```
+* `pico_fatfs_for_custom` is `pico_fatfs` without FatFs itself. Do not link both.
+* Everything else is the same as `pico_fatfs`.
 
 ## How to build with docker image
 * Builds the firmware inside [pico-sdk-dev-docker:sdk-2.3.0](https://hub.docker.com/r/elehobica/pico-sdk-dev-docker) (same image used by CI). Requires Docker; no local Pico SDK setup is needed.

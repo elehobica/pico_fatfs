@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Add interface modes SPI / SDIO / AUTO (SDIO, then SPI if it fails) by `pico_fatfs_set_interface()`, and `pico_fatfs_get_active_interface()`
 * Add `pico_fatfs_set_sdio_config()`, `pico_fatfs_get_sdio_config()` and `pico_fatfs_load_auto_default()`
 * Add `pico_fatfs_set_spi_config()` (same as `pico_fatfs_set_config()`) and `pico_fatfs_get_spi_config()`
-* Add CMake target `pico_fatfs_diskio` for applications with their own FatFs
+* Add CMake target `pico_fatfs_for_custom` for applications with customized FatFs
 * Add tests/test_sdio and tests/sdio_driver
 ### Changed
 * SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
