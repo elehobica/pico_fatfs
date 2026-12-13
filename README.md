@@ -45,7 +45,7 @@ target_link_libraries(${PROJECT_NAME}
 
 ## SPI
 ### SPI Circuit Diagram
-![Circuit Diagram](doc/Pico_FatFs_Test_Schematic.png)
+![SPI Circuit Diagram](doc/Pico_FatFs_SPI_Schematic.png)
 
 ### SPI Pin Assignment
 Default pin assignment
@@ -104,7 +104,7 @@ Configure function, clock and pin assignment by `pico_fatfs_set_spi_config()` wi
 * The actual operating SCK frequency is available by `pico_fatfs_get_clk_fast_freq()` after `f_mount()`.
 
 #### SPI pullup
-* Set `true` to use internal pullup for MISO and MOSI (recommended), otherwise, set `false` when external pullup resistors attached for MISO and MOSI as shown in [external pullup](doc/Pico_FatFs_Test_Schematic_w_pullup.png)
+* Set `true` to use internal pullup for MISO and MOSI (recommended), otherwise, set `false` when external pullup resistors (10 Kohm to 3.3V) are attached for MISO and MOSI.
 
 #### SPI PIO configuration
 * Configure PIO and state machine by `pico_fatfs_config_spi_pio()` for the case of SPI PIO function.
@@ -122,7 +122,7 @@ Configure function, clock and pin assignment by `pico_fatfs_set_spi_config()` wi
 SDIO accesses the card by 4-bit SD bus with PIO and DMA. Link `pico_fatfs_sdio` to use it. See [sdio/README.md](sdio/README.md) for the design of the driver.
 
 ### SDIO Circuit Diagram
-(To be added)
+![SDIO Circuit Diagram](doc/Pico_FatFs_SDIO_Schematic.png)
 
 ### SDIO Pin Assignment
 Default pin assignment
@@ -177,7 +177,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
 A board wired for both works by SDIO normally, and by SPI if SDIO is not available. Link `pico_fatfs_sdio` to use it.
 
 ### AUTO Circuit Diagram
-(To be added)
+![AUTO Circuit Diagram](doc/Pico_FatFs_AUTO_Schematic.png)
 
 ### AUTO Pin Assignment
 Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, different from the default of SPI only.
