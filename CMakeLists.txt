@@ -1,13 +1,13 @@
 if (NOT TARGET pico_fatfs_for_custom)
 
-    add_subdirectory(pio/spi pio_spi)
+    add_subdirectory(spi pio_spi)
 
     # for applications with customized FatFs: everything of pico_fatfs except for FatFs itself
     # the application provides ff.c, ffsystem.c, ffunicode.c, and ff.h, diskio.h, ffconf.h on the include path
     add_library(pico_fatfs_for_custom INTERFACE)
 
     target_sources(pico_fatfs_for_custom INTERFACE
-        ${CMAKE_CURRENT_LIST_DIR}/tf_card.c
+        ${CMAKE_CURRENT_LIST_DIR}/spi/tf_card.c
         ${CMAKE_CURRENT_LIST_DIR}/diskio_dispatch.c
     )
 

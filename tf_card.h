@@ -16,7 +16,7 @@
 
 /*
  * SPI pin default assignment
- *   Refer to _pin_miso_conf, _pin_sck_conf, _pin_mosi_conf in tf_card.c
+ *   Refer to _pin_miso_conf, _pin_sck_conf, _pin_mosi_conf in spi/tf_card.c
  *     for permitted pin assignment for SPI0 and SPI1 usecase
  *   If the pin assignment constraints for SPI0/SPI1 are not satisfied,
  *     SPI PIO will be configured instead of SPI function

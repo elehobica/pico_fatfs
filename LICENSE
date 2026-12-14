@@ -25,7 +25,7 @@ OF SUCH DAMAGE.
 The following files include or are based on software of Raspberry Pi (Trading) Ltd.
 and are also subject to the license below (BSD-3-Clause):
     sdio/sdio.pio, sdio/sdio_card.c  (based on pico_sd_card of pico-extras)
-    pio/spi/pio_spi.c, pio/spi/pio_spi.h, pio/spi/spi.pio
+    spi/pio_spi.c, spi/pio_spi.h, spi/spi.pio
 
     Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
 

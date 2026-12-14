@@ -4,7 +4,7 @@
 / refer to https://opensource.org/licenses/BSD-2-Clause
 /------------------------------------------------------*/
 
-// FatFs disk I/O functions (disk_*()) dispatched to SPI (tf_card.c) or SDIO (sdio/sdio_diskio.c)
+// FatFs disk I/O functions (disk_*()) dispatched to SPI (spi/tf_card.c) or SDIO (sdio/sdio_diskio.c)
 // SDIO is compiled in only with PICO_FATFS_SDIO (defined by linking pico_fatfs_sdio).
 
 #include "diskio_internal.h"

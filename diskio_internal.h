@@ -4,7 +4,7 @@
 / refer to https://opensource.org/licenses/BSD-2-Clause
 /------------------------------------------------------*/
 
-// Internal interface between diskio_dispatch.c (FatFs disk_*() functions) and the SPI (tf_card.c)
+// Internal interface between diskio_dispatch.c (FatFs disk_*() functions) and the SPI (spi/tf_card.c)
 // and SDIO (sdio/sdio_diskio.c) implementations. Not for applications.
 
 #pragma once
@@ -18,7 +18,7 @@
 extern "C" {
 #endif
 
-/* SPI (tf_card.c) */
+/* SPI (spi/tf_card.c) */
 DSTATUS spi_disk_initialize(BYTE drv);
 DSTATUS spi_disk_status(BYTE drv);
 DRESULT spi_disk_read(BYTE drv, BYTE* buff, LBA_t sector, UINT count);

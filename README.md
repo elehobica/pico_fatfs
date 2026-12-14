@@ -368,5 +368,5 @@ $ make -j4
 
 ## License
 * BSD-2-Clause, except for the following parts. See [LICENSE](LICENSE).
-* `sdio/sdio.pio` and `sdio/sdio_card.c` are based on [pico-extras](https://github.com/raspberrypi/pico-extras), and `pio/spi/` is from Raspberry Pi (BSD-3-Clause).
+* `sdio/sdio.pio` and `sdio/sdio_card.c` are based on [pico-extras](https://github.com/raspberrypi/pico-extras), and `spi/pio_spi.c`, `spi/pio_spi.h` and `spi/spi.pio` are from Raspberry Pi (BSD-3-Clause).
 * `fatfs/` is FatFs by ChaN. See the license in its source files.
