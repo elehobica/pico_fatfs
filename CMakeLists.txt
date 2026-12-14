@@ -1,6 +1,24 @@
 if (NOT TARGET pico_fatfs_for_custom)
 
-    add_subdirectory(spi pio_spi)
+    # PIO SPI master, used when the pins do not match SPI function
+    if (NOT TARGET pio_spi)
+        add_library(pio_spi INTERFACE)
+
+        pico_generate_pio_header(pio_spi ${CMAKE_CURRENT_LIST_DIR}/spi/spi.pio)
+
+        target_sources(pio_spi INTERFACE
+            ${CMAKE_CURRENT_LIST_DIR}/spi/pio_spi.c
+        )
+
+        target_include_directories(pio_spi INTERFACE
+            ${CMAKE_CURRENT_LIST_DIR}/spi
+        )
+
+        target_link_libraries(pio_spi INTERFACE
+            pico_stdlib
+            hardware_pio
+        )
+    endif()
 
     # for applications with customized FatFs: everything of pico_fatfs except for FatFs itself
     # the application provides ff.c, ffsystem.c, ffunicode.c, and ff.h, diskio.h, ffconf.h on the include path
