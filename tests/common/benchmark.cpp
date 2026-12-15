@@ -196,6 +196,18 @@ static double _sdio_clk_fast_freq(uint idx)
     return (double) clock_get_hz(clk_sys) / _sdio_clk_fast_divisor(idx);
 }
 
+// option selecting the same SD clock as clk_fast of the configuration (the lowest option if below 25 MHz)
+static uint _sdio_clk_fast_idx_of(uint clk_fast)
+{
+    if (clk_fast == 0) return _num_sdio_clk_fast_options() - 1;
+    const uint32_t sys_hz = clock_get_hz(clk_sys);
+    const uint32_t n = (sys_hz + clk_fast - 1) / clk_fast;
+    const uint32_t n_min = _sdio_clk_fast_divisor(0);
+    if (n <= n_min) return 0;
+    const uint idx = n - n_min;
+    return (idx < _num_sdio_clk_fast_options()) ? idx : _num_sdio_clk_fast_options() - 1;
+}
+
 // clk_fast of the option: the default (no limit) for the first one, otherwise rounded up so that the SD clock of the option is selected
 static uint _sdio_clk_fast(uint idx)
 {
@@ -325,6 +337,12 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #if PICO_FATFS_SDIO
     pico_fatfs_if_t mode = PICO_FATFS_IF_SPI;
     if (sdio_config != nullptr) {
+        // initial option of 's' from clk_fast of the configuration, kept until reset
+        static bool sdio_clk_fast_initialized = false;
+        if (!sdio_clk_fast_initialized) {
+            _sdio_clk_fast_idx = _sdio_clk_fast_idx_of(((const pico_fatfs_sdio_config_t*) sdio_config)->clk_fast);
+            sdio_clk_fast_initialized = true;
+        }
         mode = _select_interface(_config, pin_cs_alt);
     } else
 #endif
