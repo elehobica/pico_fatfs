@@ -238,30 +238,39 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     uint32_t totalLatency;
     bool skipLatency;
 
-    stdio_init_all();
+    // initialize only once: initializing UART again discards the characters still in its TX FIFO
+    static bool initialized = false;
+    if (!initialized) {
+        stdio_init_all();
 
-    // Initialise UART 0
-    uart_init(uart0, 115200);
-    // Set the GPIO pin mux to the UART - 0 is TX, 1 is RX
-    gpio_set_function(0, GPIO_FUNC_UART);
-    gpio_set_function(1, GPIO_FUNC_UART);
+        // Initialise UART 0
+        uart_init(uart0, 115200);
+        // Set the GPIO pin mux to the UART - 0 is TX, 1 is RX
+        gpio_set_function(0, GPIO_FUNC_UART);
+        gpio_set_function(1, GPIO_FUNC_UART);
+        // keep TX idle (high) for a while, so that the terminal recovers from the low level during reset,
+        // and put the first newline before the text in case the terminal still takes a broken character
+        sleep_ms(10);
+        cout << endl;
 
-    ssof.str("");
-    cout << endl;
-
-    // Pico / Pico W dependencies
-    _picoW = _check_pico_w();
-    if (_picoW) {
-        if (cyw43_arch_init()) {  // this is needed for driving LED
-            cout << "cyw43 init failed" << endl;
-            return 1;
+        // Pico / Pico W dependencies
+        _picoW = _check_pico_w();
+        if (_picoW) {
+            if (cyw43_arch_init()) {  // this is needed for driving LED
+                cout << "cyw43 init failed" << endl;
+                return 1;
+            }
+        } else {
+            // LED
+            gpio_init(PIN_LED);
+            gpio_set_dir(PIN_LED, GPIO_OUT);
         }
-    } else {
-        // LED
-        gpio_init(PIN_LED);
-        gpio_set_dir(PIN_LED, GPIO_OUT);
+        initialized = true;
     }
     _set_led(false);
+
+    ssof.str("");
+    cout << endl << "=== " << PICO_TARGET_NAME << " ===" << endl;
 
     if (power != nullptr) {
         power->off();
