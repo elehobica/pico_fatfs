@@ -789,6 +789,12 @@ DRESULT spi_disk_ioctl (
         }
         break;
 
+    case MMC_GET_CID :      /* Get CID (16 bytes) */
+        if ((send_cmd(CMD10, 0) == 0) && rcvr_datablock(buff, 16)) {
+            res = RES_OK;
+        }
+        break;
+
     case CTRL_TRIM :    /* Erase a block of sectors (used when _USE_ERASE == 1) */
         if (!(CardType & CT_SDC)) break;                /* Check if the card is SDC */
         if (spi_disk_ioctl(drv, MMC_GET_CSD, csd)) break;   /* Get CSD */

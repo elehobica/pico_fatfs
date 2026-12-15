@@ -18,6 +18,7 @@
 #include "pico/stdlib.h"
 
 #include "ff.h"
+#include "diskio.h"
 #include "sdio_card.h"
 
 #if defined(PICO_RP2350)
@@ -103,6 +104,27 @@ static bool _fail(const char* what, FRESULT fr)
     return false;
 }
 
+// card identification from CID: manufacturer ID, OEM ID, product name, revision and manufacturing date
+// (the serial number is not shown because the logs are published)
+static void _card_id_str(char* str, size_t size)
+{
+    BYTE cid[16];
+    if (disk_ioctl(0, MMC_GET_CID, cid) != RES_OK) {
+        snprintf(str, size, "unknown");
+        return;
+    }
+    char oid[3];
+    char pnm[6];
+    for (int i = 0; i < 2; i++) oid[i] = (cid[1 + i] >= 0x20 && cid[1 + i] < 0x7f) ? (char)cid[1 + i] : '?';
+    oid[2] = '\0';
+    for (int i = 0; i < 5; i++) pnm[i] = (cid[3 + i] >= 0x20 && cid[3 + i] < 0x7f) ? (char)cid[3 + i] : '?';
+    pnm[5] = '\0';
+    const unsigned year = 2000 + (((cid[13] & 0xfu) << 4) | (cid[14] >> 4));
+    const unsigned month = cid[14] & 0xfu;
+    snprintf(str, size, "MID 0x%02x, OID %s, PNM %s, PRV %u.%u, MDT %u/%02u", cid[0], oid, pnm, cid[8] >> 4, cid[8] & 0xfu,
+             year, month);
+}
+
 bool fatfs_bench()
 {
     FRESULT fr;
@@ -129,7 +151,12 @@ bool fatfs_bench()
         case FS_EXFAT: _out("Type is EXFAT\n"); break;
         default: _out("Type is unknown\n"); break;
     }
-    _out("Card size: %7.2f GB (GB = 1E9 bytes)\n\n", _fs.csize * _fs.n_fatent * 512E-9);
+    _out("Card size: %7.2f GB (GB = 1E9 bytes)\n", _fs.csize * _fs.n_fatent * 512E-9);
+    {
+        char card_id[64];
+        _card_id_str(card_id, sizeof(card_id));
+        _out("Card ID: %s\n\n", card_id);
+    }
 
     fr = f_open(&_fil, "bench.dat", FA_READ | FA_WRITE | FA_CREATE_ALWAYS);
     if (fr != FR_OK) return _fail("open", fr);

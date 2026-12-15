@@ -232,6 +232,14 @@ DRESULT sdio_disk_ioctl(BYTE drv, BYTE cmd, void* buff)
         case GET_BLOCK_SIZE:
             *(DWORD*)buff = 1;  // unknown
             return RES_OK;
+        case MMC_GET_CID: {  // 16 bytes in the order of transmission (MID first)
+            const uint32_t* cid = sdio_get_card_info()->cid;
+            BYTE* b = (BYTE*)buff;
+            for (int i = 0; i < 16; i++) {
+                b[i] = (BYTE)(cid[i / 4] >> (24 - 8 * (i % 4)));
+            }
+            return RES_OK;
+        }
         default:
             return RES_PARERR;
     }

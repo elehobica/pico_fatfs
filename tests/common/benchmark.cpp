@@ -1,6 +1,7 @@
 #include "benchmark.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <iostream>
 #include <iomanip>
 #include <sstream>
@@ -16,6 +17,7 @@ using namespace std;
 
 #include "tf_card.h"
 #include "ff.h"
+#include "diskio.h"
 #include "card_power.h"
 #if PICO_FATFS_SDIO
 #include "sdio_card.h"
@@ -70,6 +72,27 @@ stringstream ssof;
 static uint8_t _pass_count = PASS_COUNT_DEFAULT;  // kept until reset
 
 // true if Ctrl-C has been received (other characters are discarded)
+// card identification from CID: manufacturer ID, OEM ID, product name, revision and manufacturing date
+// (the serial number is not shown because the logs are published)
+static void _card_id_str(char* str, size_t size)
+{
+    BYTE cid[16];
+    if (disk_ioctl(0, MMC_GET_CID, cid) != RES_OK) {
+        snprintf(str, size, "unknown");
+        return;
+    }
+    char oid[3];
+    char pnm[6];
+    for (int i = 0; i < 2; i++) oid[i] = (cid[1 + i] >= 0x20 && cid[1 + i] < 0x7f) ? (char)cid[1 + i] : '?';
+    oid[2] = '\0';
+    for (int i = 0; i < 5; i++) pnm[i] = (cid[3 + i] >= 0x20 && cid[3 + i] < 0x7f) ? (char)cid[3 + i] : '?';
+    pnm[5] = '\0';
+    const unsigned year = 2000 + (((cid[13] & 0xfu) << 4) | (cid[14] >> 4));
+    const unsigned month = cid[14] & 0xfu;
+    snprintf(str, size, "MID 0x%02x, OID %s, PNM %s, PRV %u.%u, MDT %u/%02u", cid[0], oid, pnm, cid[8] >> 4, cid[8] & 0xfu,
+             year, month);
+}
+
 static bool _abort_requested()
 {
     bool abort = false;
@@ -464,7 +487,12 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
             break;
     }
     ss << "Card size: " << fixed << setw(7) << setprecision(2)
-       << fs.csize * fs.n_fatent * 512E-9 << " GB (GB = 1E9 bytes)" << endl << endl;
+       << fs.csize * fs.n_fatent * 512E-9 << " GB (GB = 1E9 bytes)" << endl;
+    {
+        char card_id[64];
+        _card_id_str(card_id, sizeof(card_id));
+        ss << "Card ID: " << card_id << endl << endl;
+    }
     flush_stream(ss);
 
 #if 0
