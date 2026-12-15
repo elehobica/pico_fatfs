@@ -162,7 +162,11 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
     const bool has_cs_alt = pin_cs_alt != pin_cs;
     while (true) {
         const uint pin_cs_spi = _use_cs_alt ? pin_cs_alt : pin_cs;
-        cout << "Type any character to start (*: SPI (auto select from SPI / SPI PIO), p: SPI PIO, d: SDIO, a: AUTO (SDIO, then SPI))" << endl;
+        cout << "Type any character to start:" << endl;
+        cout << "  *: SPI (auto select from SPI / SPI PIO)" << endl;
+        cout << "  p: SPI PIO" << endl;
+        cout << "  d: SDIO" << endl;
+        cout << "  a: AUTO (SDIO, then SPI or SPI PIO)" << endl;
         if (has_cs_alt) {
             cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
         }
