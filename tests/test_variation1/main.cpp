@@ -18,6 +18,7 @@ int main()
     };
     const pico_fatfs_sdio_config_t sdio_config = {
         SDIO_DEFAULT_PIO,
+        SDIO_CLK_FAST_DEFAULT,  // upper limit of SD clock (switched by 's' at the prompt)
          5,    // CLK
         18,    // CMD
         19,    // DAT0 (DAT0 - DAT3: GP19 - GP22)

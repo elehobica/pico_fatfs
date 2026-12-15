@@ -169,6 +169,11 @@ static const char* _active_str(pico_fatfs_active_if_t active)
 #if PICO_FATFS_SDIO
 static bool _use_cs_alt = false;  // CS pin for SPI switched by 'c', kept until reset
 
+// upper limit of SD clock for SDIO and AUTO switched by 's', kept until reset
+static const uint SDIO_CLK_FAST_OPTIONS[] = {SDIO_CLK_FAST_DEFAULT, 31250 * KHZ, 25 * MHZ};
+static const size_t NUM_SDIO_CLK_FAST_OPTIONS = sizeof(SDIO_CLK_FAST_OPTIONS) / sizeof(SDIO_CLK_FAST_OPTIONS[0]);
+static size_t _sdio_clk_fast_idx = 0;
+
 // select the interface at the prompt: spi_config is modified for SPI
 static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, uint pin_cs_alt)
 {
@@ -184,6 +189,8 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         if (has_cs_alt) {
             cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
         }
+        cout << "  s: switch upper limit of SD clock for SDIO / AUTO (now " << fixed << setprecision(2)
+             << SDIO_CLK_FAST_OPTIONS[_sdio_clk_fast_idx] / 1e6 << " MHz)" << endl;
         cout << "  n1 - n9: number of write and read passes (now " << (int) _pass_count << ")" << endl;
         cout << "  Ctrl-C: abort the test" << endl;
         int chr;
@@ -196,6 +203,10 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
             if (chr >= '1' && chr <= '9') {
                 _pass_count = chr - '0';
             }
+            continue;
+        }
+        if (chr == 's') {
+            _sdio_clk_fast_idx = (_sdio_clk_fast_idx + 1) % NUM_SDIO_CLK_FAST_OPTIONS;
             continue;
         }
         if (chr == 'c' && has_cs_alt) {
@@ -322,7 +333,9 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     }
 #if PICO_FATFS_SDIO
     if (sdio_config != nullptr) {
-        const pico_fatfs_sdio_config_t* sc = (const pico_fatfs_sdio_config_t*) sdio_config;
+        pico_fatfs_sdio_config_t sdio_config_req = *(const pico_fatfs_sdio_config_t*) sdio_config;
+        sdio_config_req.clk_fast = SDIO_CLK_FAST_OPTIONS[_sdio_clk_fast_idx];
+        const pico_fatfs_sdio_config_t* sc = &sdio_config_req;
         if (!pico_fatfs_set_sdio_config(sc)) {
             cout << "SDIO configuration error" << endl;
             _error_blink(1);
@@ -336,6 +349,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         if (mode != PICO_FATFS_IF_SPI) {
             ss << "SDIO pins: CLK GP" << sc->pin_clk << ", CMD GP" << sc->pin_cmd << ", DAT0-3 GP" << sc->pin_dat0
                << "-" << sc->pin_dat0 + 3 << ", PIO" << PIO_NUM(sc->pio) << endl;
+            ss << "SDIO clk_fast: " << fixed << setw(5) << setprecision(2) << sc->clk_fast / 1e6 << " MHz (upper limit)" << endl;
         }
     }
 #endif

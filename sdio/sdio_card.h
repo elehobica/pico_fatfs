@@ -5,7 +5,8 @@
 /------------------------------------------------------*/
 
 // SD card driver in 4-bit SD bus mode by PIO + DMA
-//  - one card, 4-bit bus only, High Speed (up to 50 MHz) if the card supports it, otherwise Default Speed (up to 25 MHz)
+//  - one card, 4-bit bus only, High Speed (up to 50 MHz) if the card supports it, otherwise Default Speed (up to 25 MHz),
+//    and the clock can be limited lower (e.g. for long wires)
 //  - SDSC (v1 / v2) and SDHC / SDXC
 //  - data buffers must be 4-byte aligned
 //  - not reentrant: call from one core at a time
@@ -47,6 +48,8 @@ typedef enum {
 //  GP0 - GP31 or GP16 - GP47 (GPIO base of the PIO is set to 16 if any pin is GP32 or above)
 typedef struct {
     PIO  pio;
+    uint clk_fast;              // upper limit of SD clock in Hz after the initialization (400 KHz or more).
+                                // High Speed is not used if 25 MHz or less
     uint pin_clk;
     uint pin_cmd;
     uint pin_dat0;
@@ -72,8 +75,8 @@ typedef struct {
     uint32_t data_timeout;
 } sdio_error_count_t;
 
-// set pins, PIO and options (default: pio0, CLK GP2, CMD GP3, DAT0 - DAT3 GP4 - GP7, High Speed, pull-ups)
-//   returns false (configuration unchanged) if the pins are not valid
+// set pins, PIO and options (default: pio0, 50 MHz, CLK GP2, CMD GP3, DAT0 - DAT3 GP4 - GP7, High Speed, pull-ups)
+//   returns false (configuration unchanged) if the pins or clk_fast are not valid
 //   if the resources are claimed and the configuration changes, they are released (sdio_deinit())
 bool sdio_set_config(const sdio_card_config_t* config);
 void sdio_get_config(sdio_card_config_t* config);

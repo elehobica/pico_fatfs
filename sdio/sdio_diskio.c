@@ -46,6 +46,7 @@ bool pico_fatfs_set_sdio_config(const pico_fatfs_sdio_config_t* config)
     if (config == NULL) return false;
     const sdio_card_config_t c = {
         .pio = config->pio,
+        .clk_fast = config->clk_fast,
         .pin_clk = config->pin_clk,
         .pin_cmd = config->pin_cmd,
         .pin_dat0 = config->pin_dat0,
@@ -62,6 +63,7 @@ void pico_fatfs_get_sdio_config(pico_fatfs_sdio_config_t* config)
     sdio_card_config_t c;
     sdio_get_config(&c);
     config->pio = c.pio;
+    config->clk_fast = c.clk_fast;
     config->pin_clk = c.pin_clk;
     config->pin_cmd = c.pin_cmd;
     config->pin_dat0 = c.pin_dat0;
@@ -83,6 +85,7 @@ void pico_fatfs_load_auto_default(void)
     };
     const pico_fatfs_sdio_config_t sdio_config = {
         SDIO_DEFAULT_PIO,
+        SDIO_CLK_FAST_DEFAULT,
         PIN_SDIO_CLK_DEFAULT,
         PIN_SDIO_CMD_DEFAULT,
         PIN_SDIO_DAT0_DEFAULT,
@@ -92,6 +95,15 @@ void pico_fatfs_load_auto_default(void)
     pico_fatfs_set_spi_config(&spi_config);
     pico_fatfs_set_sdio_config(&sdio_config);
     pico_fatfs_set_interface(PICO_FATFS_IF_AUTO);
+}
+
+uint pico_fatfs_get_sdio_clk_freq(void)
+{
+    const uint32_t hz = sdio_get_clock_hz();
+    if (hz != 0) return hz;
+    sdio_card_config_t c;
+    sdio_get_config(&c);
+    return c.clk_fast;
 }
 
 /*-----------------------------------------------------------------------*/

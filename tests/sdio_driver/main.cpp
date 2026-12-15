@@ -23,8 +23,8 @@
 #include "fatfs_bench.h"
 #include "../common/card_power.h"
 
-// modify below for other boards: PIO, CLK, CMD, DAT0 (DAT0 - DAT3 consecutive), High Speed, internal pull-ups
-static const sdio_card_config_t SDIO_CONFIG = {pio0, 2, 3, 4, true, true};
+// modify below for other boards: PIO, clock limit, CLK, CMD, DAT0 (DAT0 - DAT3 consecutive), High Speed, internal pull-ups
+static const sdio_card_config_t SDIO_CONFIG = {pio0, SDIO_CLK_FAST_DEFAULT, 2, 3, 4, true, true};
 static constexpr uint PIN_POWER_N = 8;  // gate of P-channel MOSFET for the power of the card (Low: ON, High: OFF)
 
 static constexpr uint32_t BUF_BLOCKS = SDIO_MAX_BLOCKS;

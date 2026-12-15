@@ -72,6 +72,7 @@ typedef enum {
 
 static sdio_card_config_t _cfg = {
     .pio = pio0,
+    .clk_fast = SDIO_CLK_HS_MAX_HZ,
     .pin_clk = 2,
     .pin_cmd = 3,
     .pin_dat0 = 4,
@@ -411,6 +412,7 @@ static bool _is_valid_pio(PIO pio)
 bool sdio_set_config(const sdio_card_config_t* config)
 {
     if (config == NULL || !_is_valid_pio(config->pio)) return false;
+    if (config->clk_fast < INIT_CLK_HZ) return false;
     const uint clk = config->pin_clk;
     const uint cmd = config->pin_cmd;
     const uint dat0 = config->pin_dat0;
@@ -420,7 +422,7 @@ bool sdio_set_config(const sdio_card_config_t* config)
     const uint hi = MAX(MAX(clk, cmd), dat0 + 3);
     if (hi >= 32 && lo < 16) return false;  // not visible from one PIO
     const bool changed = config->pio != _cfg.pio || clk != _cfg.pin_clk || cmd != _cfg.pin_cmd || dat0 != _cfg.pin_dat0 ||
-                         config->high_speed != _cfg.high_speed || config->pullup != _cfg.pullup;
+                         config->clk_fast != _cfg.clk_fast || config->high_speed != _cfg.high_speed || config->pullup != _cfg.pullup;
     if (changed) sdio_deinit();
     _cfg = *config;
     _hs_enabled = config->high_speed;
@@ -716,12 +718,14 @@ int sdio_init(void)
         rc = _cmd(16, SDIO_BLOCK_SIZE, RESP_R1, &r);
         if (rc) return rc;
     }
-    // High Speed (still at the init clock): stays at Default Speed if not supported or failed
+    // High Speed (still at the init clock): stays at Default Speed if not supported or failed,
+    // or not needed for clk_fast
     uint32_t max_hz = SDIO_CLK_MAX_HZ;
-    if (_hs_enabled && _switch_high_speed() == SDIO_OK) {
+    if (_hs_enabled && _cfg.clk_fast > SDIO_CLK_MAX_HZ && _switch_high_speed() == SDIO_OK) {
         _hs = true;
         max_hz = SDIO_CLK_HS_MAX_HZ;
     }
+    if (max_hz > _cfg.clk_fast) max_hz = _cfg.clk_fast;
 
 #if defined(SDIO_CLK_DIV_INT)
     sdio_set_clock_divider(SDIO_CLK_DIV_INT, SDIO_CLK_DIV_FRAC);

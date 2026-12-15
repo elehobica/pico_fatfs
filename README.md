@@ -149,6 +149,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
 ```
   pico_fatfs_sdio_config_t config = {
       SDIO_DEFAULT_PIO,       // pio (pio0)
+      SDIO_CLK_FAST_DEFAULT,  // clk_fast (50 MHz: no limit)
       PIN_SDIO_CLK_DEFAULT,   // pin_clk
       PIN_SDIO_CMD_DEFAULT,   // pin_cmd
       PIN_SDIO_DAT0_DEFAULT,  // pin_dat0 (DAT0 to DAT3: pin_dat0 to pin_dat0 + 3)
@@ -164,6 +165,8 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
   * For rp2040 (125 MHz), 41.67 MHz for High Speed and 25 MHz for Default Speed
   * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
 * Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
+* `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur with long wires or a breadboard, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
+* The actual operating clock is available by `pico_fatfs_get_sdio_clk_freq()` after `f_mount()`.
 
 #### SDIO pullup
 * CMD and DAT0 to DAT3 need pullup. Set `true` to use internal pullup, otherwise, set `false` when external pullup resistors are attached.

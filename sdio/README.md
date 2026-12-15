@@ -14,7 +14,7 @@ See [README.md](../README.md) for the usage from FatFs. This document describes 
 * One card, 4-bit bus only, SDSC (Ver 1.x / 2.0), SDHC and SDXC
 * Multiple block read and write (blocking). Data buffers must be aligned to 4 bytes
 * CRC check of command responses, read data (CRC16 of each DAT line) and write CRC status
-* Default Speed (up to 25 MHz) and High Speed (up to 50 MHz)
+* Default Speed (up to 25 MHz) and High Speed (up to 50 MHz), limited lower by `clk_fast` of the configuration
 
 ## Clock
 * One SD clock is 2 PIO cycles. The clock divider is the smallest multiple of 0.5 which does not exceed the maximum clock
@@ -26,6 +26,7 @@ See [README.md](../README.md) for the usage from FatFs. This document describes 
 
 * With a fraction of 0.5, the period of the SD clock is constant and only the duty is uneven
 * `sdio_init()` switches the card to High Speed by CMD6 if the card has command class 10 (switch), and stays at Default Speed if it is not supported or failed
+* `clk_fast` of the configuration lowers the maximum clock above. If it is 25 MHz or less, High Speed is not used
 
 ## PIO and DMA
 * `sdio_clk` toggles CLK and IRQ flag 7 every PIO cycle. `sdio_cmd_dat` (CMD and DAT state machines) syncs to the flag by `wait 0 irq 7` and then runs 2 instruction loops per bit, in lockstep with the clock. All state machines use the same clock divider

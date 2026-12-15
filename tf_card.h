@@ -48,6 +48,7 @@
 #define PIN_SPI0_CS_AUTO_DEFAULT 7
 
 #define SDIO_DEFAULT_PIO (pio0)  // shared with SPI PIO (never used at the same time)
+#define SDIO_CLK_FAST_DEFAULT (50 * MHZ)  // no limit: up to 50 MHz by High Speed, 25 MHz by Default Speed
 #endif
 
 typedef struct _pico_fatfs_spi_config_t {
@@ -64,6 +65,7 @@ typedef struct _pico_fatfs_spi_config_t {
 #if PICO_FATFS_SDIO
 typedef struct _pico_fatfs_sdio_config_t {
     PIO  pio;         // pio0, pio1 (or pio2 for rp2350): 3 state machines and 30 instructions are used
+    uint clk_fast;    // upper limit of SD clock (400 KHz or more), lower it for long wires. High Speed is not used if 25 MHz or less
     uint pin_clk;
     uint pin_cmd;
     uint pin_dat0;    // DAT0 to DAT3: pin_dat0 to pin_dat0 + 3
@@ -182,12 +184,12 @@ pico_fatfs_active_if_t pico_fatfs_get_active_interface(void);
 /**
 * Set SDIO configuration
 * Call before f_mount() (also allowed after f_unmount() or a failed f_mount()).
-* Without this call, SDIO uses the default (pio0, CLK GP2, CMD GP3, DAT0 - DAT3 GP4 - GP7, High Speed, pull-ups).
+* Without this call, SDIO uses the default (pio0, 50 MHz, CLK GP2, CMD GP3, DAT0 - DAT3 GP4 - GP7, High Speed, pull-ups).
 *
 * @param[in] config the pointer of pico_fatfs_sdio_config_t to configure with
 *
 * @return false if the configuration is invalid (not applied): pins overlapping, not existing,
-*         or not within GP0 - GP31 or GP16 - GP47
+*         or not within GP0 - GP31 or GP16 - GP47, or clk_fast less than 400 KHz
 */
 bool pico_fatfs_set_sdio_config(const pico_fatfs_sdio_config_t* config);
 
@@ -197,6 +199,15 @@ bool pico_fatfs_set_sdio_config(const pico_fatfs_sdio_config_t* config);
 * @param[out] config the pointer of pico_fatfs_sdio_config_t to store the configuration
 */
 void pico_fatfs_get_sdio_config(pico_fatfs_sdio_config_t* config);
+
+/**
+* Get SD clock frequency of SDIO
+* If called before f_mount(), it returns clk_fast of the configuration.
+* If called after f_mount() by SDIO, it returns the actual operation frequency.
+*
+* @return frequency in Hz
+*/
+uint pico_fatfs_get_sdio_clk_freq(void);
 
 /**
 * Load the default for a board wired for both SPI and SDIO

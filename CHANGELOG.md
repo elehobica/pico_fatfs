@@ -8,12 +8,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 * Add SDIO (4-bit SD bus by PIO + DMA) as optional CMake target `pico_fatfs_sdio`
 * Add interface modes SPI / SDIO / AUTO (SDIO, then SPI if it fails) by `pico_fatfs_set_interface()`, and `pico_fatfs_get_active_interface()`
-* Add `pico_fatfs_set_sdio_config()`, `pico_fatfs_get_sdio_config()` and `pico_fatfs_load_auto_default()`
+* Add `pico_fatfs_set_sdio_config()` (including upper limit of SD clock), `pico_fatfs_get_sdio_config()`, `pico_fatfs_get_sdio_clk_freq()` and `pico_fatfs_load_auto_default()`
 * Add `pico_fatfs_set_spi_config()` (same as `pico_fatfs_set_config()`) and `pico_fatfs_get_spi_config()`
 * Add CMake target `pico_fatfs_for_custom` for applications with customized FatFs
 * Add tests/sdio_driver and tests/build_spi_only (build check without SDIO)
 ### Changed
-* tests/test_default and tests/test_variation1 support SPI, SPI PIO, SDIO and AUTO, selected at the prompt. The default CS for SPI of test_default is changed from GP5 to GP7 (switched by `c`)
+* tests/test_default and tests/test_variation1 support SPI, SPI PIO, SDIO and AUTO, selected at the prompt. The default CS for SPI of test_default is changed from GP5 to GP7 (switched by `c`). Upper limit of SD clock is switched by `s`
 * The tests turn off the power of the card between the tests by optional P-channel MOSFET (GP8 for test_default, GP17 for test_variation1)
 * The tests measure write and read 4 times each (previously 2 times), changed by `n1` - `n9` at the prompt, and abort the test by Ctrl-C
 * Move `tf_card.c` and the files of `pio/spi/` to `spi/`. No change for applications linking the CMake targets
