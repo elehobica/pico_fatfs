@@ -53,3 +53,5 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI if SDIO fails). CS is always GP7 |
 | `c` | switch CS pin for SPI and SPI PIO between GP7 (default) and GP5, kept until reset |
+| `n1` - `n9` | number of write and read passes (default 4), kept until reset |
+| Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |

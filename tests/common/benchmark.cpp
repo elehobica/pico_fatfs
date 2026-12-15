@@ -49,11 +49,11 @@ const size_t BUF_SIZE = 512;
 // File size in MB where MB = 1,000,000 bytes.
 const uint32_t FILE_SIZE_MB = 5;
 
-// Write pass count.
-const uint8_t WRITE_COUNT = 4;
+// Write and read pass count (changed by 'n' and a digit at the prompt).
+const uint8_t PASS_COUNT_DEFAULT = 4;
 
-// Read pass count.
-const uint8_t READ_COUNT = 4;
+// Key to abort the test.
+const int KEY_ABORT = 0x03;  // Ctrl-C
 //==============================================================================
 // End of configuration constants.
 //------------------------------------------------------------------------------
@@ -65,6 +65,20 @@ uint32_t buf32[(BUF_SIZE + 3)/4];
 uint8_t* buf = (uint8_t*)buf32;
 
 stringstream ssof;
+
+static uint8_t _pass_count = PASS_COUNT_DEFAULT;  // kept until reset
+
+// true if Ctrl-C has been received (other characters are discarded)
+static bool _abort_requested()
+{
+    bool abort = false;
+    while (uart_is_readable(uart0)) {
+        if (uart_getc(uart0) == KEY_ABORT) {
+            abort = true;
+        }
+    }
+    return abort;
+}
 
 static bool _check_pico_w()
 {
@@ -170,8 +184,20 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         if (has_cs_alt) {
             cout << "  c: switch CS pin for SPI / SPI PIO (now GP" << pin_cs_spi << ")" << endl;
         }
+        cout << "  n1 - n9: number of write and read passes (now " << (int) _pass_count << ")" << endl;
+        cout << "  Ctrl-C: abort the test" << endl;
         int chr;
         while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
+        if (chr == KEY_ABORT) {
+            continue;
+        }
+        if (chr == 'n') {
+            while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
+            if (chr >= '1' && chr <= '9') {
+                _pass_count = chr - '0';
+            }
+            continue;
+        }
         if (chr == 'c' && has_cs_alt) {
             _use_cs_alt = !_use_cs_alt;
             continue;
@@ -256,7 +282,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         while (!uart_is_readable_within_us(uart0, 1000)) {};
 
         int chr;
-        while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT) {}
+        while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT || chr == KEY_ABORT) {}
 
         if (chr == 'p') {
             _config.spi_inst = NULL;
@@ -411,7 +437,8 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     ss << "speed,max,min,avg" << endl;
     ss << "KB/Sec,usec,usec,usec" << endl;
     flush_stream(ss);
-    for (uint8_t nTest = 0; nTest < WRITE_COUNT; nTest++) {
+    bool aborted = false;
+    for (uint8_t nTest = 0; nTest < _pass_count && !aborted; nTest++) {
         fr = f_lseek(&fil, 0);
         if (fr != FR_OK) {
             cout << "lseek error " << fr << endl;
@@ -455,6 +482,13 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
                 }
             }
             if (i % 10 == 0) _toggle_led();
+            if (_abort_requested()) {
+                aborted = true;
+                break;
+            }
+        }
+        if (aborted) {
+            break;
         }
         fr = f_sync(&fil);
         if (fr != FR_OK) {
@@ -467,15 +501,17 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         flush_stream(ss);
     }
 
-    ss << endl;
-    ss << "Starting read test, please wait." << endl << endl;
-    ss << "read speed and latency" << endl;
-    ss << "speed,max,min,avg" << endl;
-    ss << "KB/Sec,usec,usec,usec" << endl;
-    flush_stream(ss);
+    if (!aborted) {
+        ss << endl;
+        ss << "Starting read test, please wait." << endl << endl;
+        ss << "read speed and latency" << endl;
+        ss << "speed,max,min,avg" << endl;
+        ss << "KB/Sec,usec,usec,usec" << endl;
+        flush_stream(ss);
+    }
 
     // do read test
-    for (uint8_t nTest = 0; nTest < READ_COUNT; nTest++) {
+    for (uint8_t nTest = 0; nTest < _pass_count && !aborted; nTest++) {
         fr = f_rewind(&fil);
         if (fr != FR_OK) {
             cout << "rewind failed " << fr << endl;
@@ -511,6 +547,13 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
                 }
             }
             if (i % 10 == 0) _toggle_led();
+            if (_abort_requested()) {
+                aborted = true;
+                break;
+            }
+        }
+        if (aborted) {
+            break;
         }
         t = to_ms_since_boot(get_absolute_time()) - t;
         s = f_size(&fil);
@@ -518,12 +561,15 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         flush_stream(ss);
     }
 
-    cout << endl << "Done" << endl;
+    if (aborted) {
+        cout << endl << "Aborted" << endl;
+    } else {
+        cout << endl << "Done" << endl;
+        cout << "Save log to file? (y/n): " << flush;
+    }
 
-    cout << "Save log to file? (y/n): " << flush;
-    
-    int response;
-    while (true) {
+    int response = 'n';
+    while (!aborted) {
         while (!uart_is_readable(uart0)) {
             sleep_ms(10);
         }

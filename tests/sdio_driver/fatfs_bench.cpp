@@ -6,7 +6,7 @@
 
 // FatFs write / read benchmark with the same procedure and output format as
 // the benchmark of pico_fatfs (tests/common/benchmark.cpp) for comparison with SPI:
-// 5 MB file "bench.dat" pre-allocated, written and read by 512 bytes, 2 passes each,
+// 5 MB file "bench.dat" pre-allocated, written and read by 512 bytes, 4 passes each by default,
 // speed in KB/s (1 KB = 1000 bytes), latency of each f_write() / f_read() (first one excluded)
 
 #include "fatfs_bench.h"
@@ -32,14 +32,49 @@ static constexpr bool PRE_ALLOCATE = true;
 static constexpr bool SKIP_FIRST_LATENCY = true;
 static constexpr size_t BUF_SIZE = 512;
 static constexpr uint32_t FILE_SIZE_MB = 5;
-static constexpr uint8_t WRITE_COUNT = 4;
-static constexpr uint8_t READ_COUNT = 4;
+static constexpr int PASS_COUNT_DEFAULT = 4;
+static constexpr int PASS_COUNT_MAX = 9;
+static constexpr int KEY_ABORT = 0x03;  // Ctrl-C
 static constexpr uint32_t FILE_SIZE = 1000000UL * FILE_SIZE_MB;
 
 static uint32_t _buf32[(BUF_SIZE + 3) / 4];
 static uint8_t* const _bufp = (uint8_t*)_buf32;
 static FATFS _fs;
 static FIL _fil;
+static int _pass_count = PASS_COUNT_DEFAULT;
+
+void fatfs_bench_set_pass_count(int count)
+{
+    if (count >= 1 && count <= PASS_COUNT_MAX) {
+        _pass_count = count;
+    }
+}
+
+int fatfs_bench_get_pass_count()
+{
+    return _pass_count;
+}
+
+// true if Ctrl-C has been received (other characters are discarded)
+static bool _abort_requested()
+{
+    bool abort = false;
+    int c;
+    while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
+        if (c == KEY_ABORT) {
+            abort = true;
+        }
+    }
+    return abort;
+}
+
+static bool _abort()
+{
+    printf("\nAborted\n");
+    f_close(&_fil);
+    f_unmount("");
+    return false;
+}
 
 // output to console and log (saved to the card on request)
 static char _log[2048];
@@ -114,7 +149,7 @@ bool fatfs_bench()
     _out("write speed and latency\n");
     _out("speed,max,min,avg\n");
     _out("KB/Sec,usec,usec,usec\n");
-    for (uint8_t nTest = 0; nTest < WRITE_COUNT; nTest++) {
+    for (int nTest = 0; nTest < _pass_count; nTest++) {
         fr = f_lseek(&_fil, 0);
         if (fr != FR_OK) return _fail("lseek", fr);
         fr = f_truncate(&_fil);
@@ -141,6 +176,7 @@ bool fatfs_bench()
                 if (maxLatency < m) maxLatency = m;
                 if (minLatency > m) minLatency = m;
             }
+            if ((i & 63) == 63 && _abort_requested()) return _abort();
         }
         fr = f_sync(&_fil);
         if (fr != FR_OK) return _fail("f_sync", fr);
@@ -154,7 +190,7 @@ bool fatfs_bench()
     _out("read speed and latency\n");
     _out("speed,max,min,avg\n");
     _out("KB/Sec,usec,usec,usec\n");
-    for (uint8_t nTest = 0; nTest < READ_COUNT; nTest++) {
+    for (int nTest = 0; nTest < _pass_count; nTest++) {
         fr = f_rewind(&_fil);
         if (fr != FR_OK) return _fail("rewind", fr);
         uint32_t maxLatency = 0;
@@ -179,6 +215,7 @@ bool fatfs_bench()
                 if (maxLatency < m) maxLatency = m;
                 if (minLatency > m) minLatency = m;
             }
+            if ((i & 63) == 63 && _abort_requested()) return _abort();
         }
         t = to_ms_since_boot(get_absolute_time()) - t;
         const float s = f_size(&_fil);

@@ -19,7 +19,8 @@ Test of the SDIO driver ([sdio/](../../sdio/)) to examine new boards and cards.
 | `m` | next write size (16 / 64 / 256 / 1024 MB) |
 | `r` | read benchmark (16 MB from LBA 0) |
 | `w` | write benchmark and verify. **DESTROYS data** in the middle of the card and may break the file system (asks `y`) |
-| `f` | FatFs benchmark, same procedure as the other tests (needs a formatted card) |
+| `f` | FatFs benchmark, same procedure as the other tests (needs a formatted card). Ctrl-C aborts it |
+| `n1` - `n9` | number of write and read passes of `f` (default 4), kept until reset |
 | `e` | error counters and card status |
 | `p` | pin levels (also before `i`) |
 | `h` | help |

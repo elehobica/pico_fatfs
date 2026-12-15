@@ -31,3 +31,5 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `*` (any other key), `p` | start by SPI PIO |
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI PIO if SDIO fails) |
+| `n1` - `n9` | number of write and read passes (default 4), kept until reset |
+| Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |
