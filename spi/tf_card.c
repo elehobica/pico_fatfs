@@ -392,7 +392,7 @@ void rcvr_spi_multi (
         spi_read_blocking(_config.spi_inst, 0xff, b, btr);
     } else {
         uint8_t src[btr];
-        for (int i = 0; i < btr; i++) { src[i] = 0xff; }
+        for (UINT i = 0; i < btr; i++) { src[i] = 0xff; }
         pio_spi_write8_read8_blocking(&_pio_spi, src, b, btr);
     }
 }
@@ -836,19 +836,19 @@ bool pico_fatfs_set_spi_config(const pico_fatfs_spi_config_t* config)
     bool mosi_ok = false;
     int spi_id = (_config.spi_inst == spi0) ? 0 : 1;
 
-    for (int i = 0; i < sizeof(_pin_miso_conf[spi_id])/sizeof(_pin_miso_conf[spi_id][0]); i++) {
+    for (size_t i = 0; i < sizeof(_pin_miso_conf[spi_id])/sizeof(_pin_miso_conf[spi_id][0]); i++) {
         if (_config.pin_miso == _pin_miso_conf[spi_id][i]) {
             miso_ok = true;
             break;
         }
     }
-    for (int i = 0; i < sizeof(_pin_sck_conf[spi_id])/sizeof(_pin_sck_conf[spi_id][0]); i++) {
+    for (size_t i = 0; i < sizeof(_pin_sck_conf[spi_id])/sizeof(_pin_sck_conf[spi_id][0]); i++) {
         if (_config.pin_sck == _pin_sck_conf[spi_id][i]) {
             sck_ok = true;
             break;
         }
     }
-    for (int i = 0; i < sizeof(_pin_mosi_conf[spi_id])/sizeof(_pin_mosi_conf[spi_id][0]); i++) {
+    for (size_t i = 0; i < sizeof(_pin_mosi_conf[spi_id])/sizeof(_pin_mosi_conf[spi_id][0]); i++) {
         if (_config.pin_mosi == _pin_mosi_conf[spi_id][i]) {
             mosi_ok = true;
             break;
