@@ -53,6 +53,6 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI if SDIO fails). CS is always GP7 |
 | `c` | switch CS pin for SPI and SPI PIO between GP7 (default) and GP5, kept until reset |
-| `s` | switch upper limit of SD clock for SDIO and AUTO: 50 MHz (default, no limit), 31.25 MHz, 25 MHz, kept until reset |
+| `s` | switch upper limit of SD clock for SDIO and AUTO one step down, from no limit (default) down to 25 MHz: 41.67, 31.25, 25 MHz for rp2040, 50, 37.5, 30, 25 MHz for rp2350. Kept until reset |
 | `n1` - `n9` | number of write and read passes (default 4), kept until reset |
 | Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |
