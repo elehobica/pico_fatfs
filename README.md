@@ -142,7 +142,7 @@ Default pin assignment
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
 * All 6 pins need to be within GP0 - GP31 or GP16 - GP47 (rp2350B).
-* With long wires or a breadboard, put a series resistor of about 22 ohm on CLK near the pin of Pico / Pico 2. Without it, the card may count an extra clock where DAT0 to DAT3 change together, and High Speed fails with CRC errors. This was seen with Pico 2 on a breadboard at 37.5 MHz, and 22 ohm made 50, 37.5 and 30 MHz work.
+* With long wires or a breadboard, put a series resistor of about 22 ohm on CLK near the pin of Pico / Pico 2. Without it, the card may count an extra clock where DAT0 to DAT3 change together, and High Speed fails with CRC errors. This was seen on a breadboard: with Pico 2 at 37.5 MHz, where 22 ohm made 50, 37.5 and 30 MHz work, and with Pico at 41.67 MHz, where High Speed fell back to Default Speed (25 MHz) without the resistor and worked with it.
 
 ### SDIO Configuration
 Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and options by `pico_fatfs_set_sdio_config()` with `pico_fatfs_sdio_config_t` if the default is not suitable.
