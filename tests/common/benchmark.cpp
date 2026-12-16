@@ -456,8 +456,8 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
                 printf("SDIO errors: cmd timeout %lu, cmd crc %lu, read crc %lu, write crc status %lu, data timeout %lu\n",
                        (unsigned long) e->cmd_timeout, (unsigned long) e->cmd_crc_error, (unsigned long) e->read_crc_error,
                        (unsigned long) e->write_crc_status_error, (unsigned long) e->data_timeout);
-                printf("SDIO recover #%lu: CMD%u arg %08lx resp %08lx, CMD13 %s status %08lx, CMD12 %s\n", (unsigned long) ri->count,
-                       (unsigned) ri->failed_cmd, (unsigned long) ri->failed_arg, (unsigned long) ri->failed_r1, sdio_result_str(ri->status_result),
+                printf("SDIO recover #%lu: CMD%u resp %08lx, CMD13 %s status %08lx, CMD12 %s\n", (unsigned long) ri->count,
+                       (unsigned) ri->failed_cmd, (unsigned long) ri->failed_r1, sdio_result_str(ri->status_result),
                        (unsigned long) ri->status, ri->cmd12_sent ? "sent" : "not sent");
                 cout << "Turn off the power and try again if the card has been accessed by SPI without power switch" << endl;
             }

@@ -201,13 +201,6 @@ static void _calibrate_trace()
             recoveries++;
             printf(", recover: CMD%u resp %08lx, CMD13 %s state %lu, CMD12 %s", e.ri.failed_cmd, (unsigned long)e.ri.failed_r1,
                    sdio_result_str(e.ri.status_result), (unsigned long)((e.ri.status >> 9) & 0xf), e.ri.cmd12_sent ? "sent" : "not sent");
-            printf("\n    at recovery: DAT sm pc %u rx %u tx %u, CMD sm pc %u, DAT3-0 %x, rx DMA %s remaining %lu ctrl loaded %lu, "
-                   "token DMA %s remaining %lu",
-                   e.ri.dat_pc, e.ri.dat_rx_level, e.ri.dat_tx_level, e.ri.cmd_pc, e.ri.dat_pins, e.ri.rx_busy ? "busy" : "idle",
-                   (unsigned long)e.ri.rx_remaining, (unsigned long)e.ri.rx_ctrl_loaded, e.ri.tx_busy ? "busy" : "idle",
-                   (unsigned long)e.ri.tx_remaining);
-            printf("\n      clock sm %s, of %u samples: CLK high %u, DAT0 high %u", e.ri.clk_sm_enabled ? "enabled" : "DISABLED",
-                   e.ri.pin_samples, e.ri.clk_high, e.ri.dat0_high);
         }
         printf("\n");
     }
@@ -414,10 +407,9 @@ static void _read_lba()
 static void _print_recover_info()
 {
     const sdio_recover_info_t* ri = sdio_get_recover_info();
-    printf("    recover #%lu: CMD%u arg %08lx resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count,
-           ri->failed_cmd, (unsigned long)ri->failed_arg, (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result), (unsigned long)ri->status,
+    printf("    recover #%lu: CMD%u resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count,
+           ri->failed_cmd, (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result), (unsigned long)ri->status,
            (unsigned long)((ri->status >> 9) & 0xf), ri->cmd12_sent ? "sent" : "not sent");
-    print_recover_state("      ");
 }
 
 static void _read_bench()

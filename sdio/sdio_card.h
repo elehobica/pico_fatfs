@@ -137,26 +137,10 @@ const uint32_t* sdio_get_write_error_info(uint32_t* received, uint32_t* count);
 typedef struct {
     uint32_t count;         // number of recoveries
     uint8_t failed_cmd;     // last command before the recovery
-    uint32_t failed_arg;    // its argument (block address for read / write commands of SDHC / SDXC)
     uint32_t failed_r1;     // its response (bits 39:8), all 1 if not received
     int status_result;      // result of CMD13 in the recovery
     uint32_t status;        // card status by the CMD13, all 1 if not received
     bool cmd12_sent;        // CMD12 sent because the card was in data / rcv state or the state was unknown
-    // state at the start of the recovery (before the transfer is aborted)
-    uint8_t dat_pc;         // DAT state machine: program counter (offset in sdio_cmd_dat program)
-    uint8_t cmd_pc;         // CMD state machine: program counter (offset in sdio_cmd_dat program)
-    uint8_t dat_rx_level;   // DAT state machine: words in RX FIFO
-    uint8_t dat_tx_level;   // DAT state machine: words in TX FIFO
-    uint8_t dat_pins;       // levels of DAT3-0 (bits 3:0)
-    bool rx_busy;           // DMA data channel of reception busy
-    uint32_t rx_remaining;  // its remaining transfer count (words)
-    uint32_t rx_ctrl_loaded;  // control blocks loaded by the chain channel (2 per block: data, CRC)
-    bool tx_busy;           // DMA channel feeding tokens to the DAT state machine busy
-    uint32_t tx_remaining;  // its remaining transfer count (words)
-    bool clk_sm_enabled;    // clock state machine enabled
-    uint16_t pin_samples;   // number of samples of the pins below (taken at irregular intervals, about 50 us)
-    uint16_t clk_high;      // samples with CLK high (0 or all: the clock does not toggle)
-    uint16_t dat0_high;     // samples with DAT0 high (all: the card sends nothing on DAT0)
 } sdio_recover_info_t;
 const sdio_recover_info_t* sdio_get_recover_info(void);
 

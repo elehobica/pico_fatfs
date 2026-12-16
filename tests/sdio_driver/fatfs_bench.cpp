@@ -69,17 +69,6 @@ static bool _abort_requested()
     return abort;
 }
 
-void print_recover_state(const char* indent)
-{
-    const sdio_recover_info_t* ri = sdio_get_recover_info();
-    printf("%sat recovery: DAT sm pc %u rx %u tx %u, CMD sm pc %u, DAT3-0 %x, rx DMA %s remaining %lu ctrl loaded %lu, "
-           "token DMA %s remaining %lu\n",
-           indent, ri->dat_pc, ri->dat_rx_level, ri->dat_tx_level, ri->cmd_pc, ri->dat_pins, ri->rx_busy ? "busy" : "idle",
-           (unsigned long)ri->rx_remaining, (unsigned long)ri->rx_ctrl_loaded, ri->tx_busy ? "busy" : "idle", (unsigned long)ri->tx_remaining);
-    printf("%s  clock sm %s, of %u samples: CLK high %u, DAT0 high %u\n", indent, ri->clk_sm_enabled ? "enabled" : "DISABLED",
-           ri->pin_samples, ri->clk_high, ri->dat0_high);
-}
-
 static bool _abort()
 {
     printf("\nAborted\n");
@@ -116,10 +105,9 @@ static bool _fail(const char* what, FRESULT fr)
     printf("errors: cmd timeout %lu, cmd crc %lu, read crc %lu, write crc status %lu, data timeout %lu\n",
            (unsigned long)e->cmd_timeout, (unsigned long)e->cmd_crc_error, (unsigned long)e->read_crc_error,
            (unsigned long)e->write_crc_status_error, (unsigned long)e->data_timeout);
-    printf("recover #%lu: CMD%u arg %08lx resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count,
-           ri->failed_cmd, (unsigned long)ri->failed_arg, (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result),
+    printf("recover #%lu: CMD%u resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count,
+           ri->failed_cmd, (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result),
            (unsigned long)ri->status, (unsigned long)((ri->status >> 9) & 0xf), ri->cmd12_sent ? "sent" : "not sent");
-    print_recover_state("");
     f_close(&_fil);
     f_unmount("");
     return false;

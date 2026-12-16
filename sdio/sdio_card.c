@@ -100,7 +100,6 @@ static unsigned _rx_delay = 0;
 static bool _rx_bypass = false;
 static uint32_t _busy_min_us = 0;  // wait before checking busy on DAT0
 static uint8_t _last_cmd = 0;
-static uint32_t _last_arg = 0;
 static uint32_t _last_r1 = 0xffffffffu;  // response (bits 39:8) of the last command, all 1 if not received
 static sdio_recover_info_t _rec_info;
 static uint8_t _rx_calib_pass = 0;  // bit i: rx timing index i passed in the last calibration
@@ -223,43 +222,11 @@ static int _read_xfer(uint8_t idx, uint32_t arg, uint32_t* buf, uint32_t words, 
 //  correctly, so the state is checked by CMD13 (it also clears the error bits reported for the failed
 //  command, otherwise the next command would get them). CMD12 is sent in data / rcv state, or if the
 //  state is unknown (CMD12 in transfer state is an illegal command and only costs the command timeout)
-// debug: sample CLK and DAT0 at irregular intervals (a fixed interval could be a multiple of the clock period
-// and always see the same level) to tell whether the clock toggles and whether the card drives DAT0
-static void _sample_pins(void)
-{
-    const uint16_t n = 1000;
-    uint32_t lcg = 1;
-    uint16_t clk_high = 0, dat0_high = 0;
-    for (uint16_t i = 0; i < n; i++) {
-        lcg = lcg * 1664525u + 1013904223u;
-        busy_wait_at_least_cycles(1 + (lcg >> 26));  // 1 - 64 cycles
-        const uint64_t v = gpio_get_all64();
-        if ((v >> _cfg.pin_clk) & 1u) clk_high++;
-        if ((v >> _cfg.pin_dat0) & 1u) dat0_high++;
-    }
-    _rec_info.pin_samples = n;
-    _rec_info.clk_high = clk_high;
-    _rec_info.dat0_high = dat0_high;
-}
-
 static void _recover_data(void)
 {
     uint32_t r;
     _rec_info.failed_cmd = _last_cmd;
-    _rec_info.failed_arg = _last_arg;
     _rec_info.failed_r1 = _last_r1;
-    _rec_info.dat_pc = (uint8_t)(pio_sm_get_pc(_pio, _sm_dat) - _ofs);
-    _rec_info.cmd_pc = (uint8_t)(pio_sm_get_pc(_pio, _sm_cmd) - _ofs);
-    _rec_info.dat_rx_level = (uint8_t)pio_sm_get_rx_fifo_level(_pio, _sm_dat);
-    _rec_info.dat_tx_level = (uint8_t)pio_sm_get_tx_fifo_level(_pio, _sm_dat);
-    _rec_info.dat_pins = (uint8_t)((gpio_get_all64() >> _cfg.pin_dat0) & 0xfu);
-    _rec_info.rx_busy = dma_channel_is_busy(_dma_rx);
-    _rec_info.rx_remaining = dma_hw->ch[_dma_rx].transfer_count;
-    _rec_info.rx_ctrl_loaded = (uint32_t)((dma_hw->ch[_dma_rx_chain].read_addr - (uintptr_t)_ctrl_blocks) / 16);
-    _rec_info.tx_busy = dma_channel_is_busy(_dma_tx);
-    _rec_info.tx_remaining = dma_hw->ch[_dma_tx].transfer_count;
-    _rec_info.clk_sm_enabled = (_pio->ctrl & (1u << _sm_clk)) != 0;
-    _sample_pins();
     _abort_dat();
     _rec_info.status = 0xffffffffu;
     int rc = _cmd(13, (uint32_t)_info.rca << 16, RESP_R1, &r);
@@ -561,7 +528,6 @@ void sdio_get_rx_timing(unsigned* delay, bool* bypass)
 static int _cmd(uint8_t idx, uint32_t arg, resp_t rt, uint32_t* resp)
 {
     _last_cmd = idx;
-    _last_arg = arg;
     _last_r1 = 0xffffffffu;
     const uint resp_bits = (rt == RESP_NONE) ? 0 : (rt == RESP_R2) ? 135 : 47;  // sampled bits after start bit
     uint8_t c[6] = {(uint8_t)(0x40u | idx), (uint8_t)(arg >> 24), (uint8_t)(arg >> 16), (uint8_t)(arg >> 8), (uint8_t)arg, 0};
