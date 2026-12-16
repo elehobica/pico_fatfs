@@ -41,6 +41,17 @@ struct clk_option_t {
 static constexpr clk_option_t CLK_OPTIONS[] = {{1, 128}, {2, 0}, {2, 128}, {3, 0}, {4, 0}, {6, 0}, {10, 0}};
 static constexpr int NUM_CLK_OPTIONS = sizeof(CLK_OPTIONS) / sizeof(CLK_OPTIONS[0]);
 
+// index of the option of the current SD clock (-1 if none), so that c steps to the next lower clock
+static int _clk_idx_of_current()
+{
+    const uint64_t sys = clock_get_hz(clk_sys);
+    for (int i = 0; i < NUM_CLK_OPTIONS; i++) {
+        const uint64_t hz = sys * 256 / (2 * ((uint64_t)CLK_OPTIONS[i].div_int * 256 + CLK_OPTIONS[i].div_frac));
+        if (hz == sdio_get_clock_hz()) return i;
+    }
+    return -1;
+}
+
 static constexpr uint32_t HIST_MS[] = {1, 2, 5, 10, 20, 50, 100, 200};
 static constexpr int NUM_HIST = sizeof(HIST_MS) / sizeof(HIST_MS[0]) + 1;
 
@@ -106,6 +117,15 @@ static void _print_clock()
            sdio_is_high_speed() ? "High Speed" : "Default Speed", delay, bypass);
 }
 
+// pad of the CLK pin, read from the pad register (the driver leaves it at the default of the SDK)
+static void _print_clk_pad()
+{
+    static constexpr uint MA[] = {2, 4, 8, 12};
+    const uint pin = SDIO_CONFIG.pin_clk;
+    printf("CLK pad (GP%u): drive %u mA, slew %s\n", pin, MA[gpio_get_drive_strength(pin)],
+           gpio_get_slew_rate(pin) == GPIO_SLEW_RATE_FAST ? "fast" : "slow");
+}
+
 // calibrate rx timing at the current clock and show passed settings (index = delay * 2 + bypass)
 static void _calibrate()
 {
@@ -118,6 +138,80 @@ static void _calibrate()
         if ((pass >> i) & 1u) printf(" (delay %u, bypass %u)", i >> 1, i & 1u);
     }
     printf("%s\n", pass ? "" : " none");
+}
+
+// sequence of sdio_calibrate_rx_timing() without its state check per setting (default setting first, then
+// each setting 4 x LBA 0 and the first partition by 8 blocks, stop at the first failure), with the result and
+// time of each read, to reproduce failures caused by an earlier failure.
+// The results are printed after the sequence, so that the reads follow each other as in the calibration
+// (printing in between would give the card time between a failed read and the next one)
+static void _calibrate_trace()
+{
+    struct entry_t {
+        int setting;  // -1: default (delay 1, bypass 0) for the partition table, else delay * 2 + bypass
+        uint32_t lba, blocks, us;
+        int rc;
+        bool recovered;
+        sdio_recover_info_t ri;
+    };
+    static entry_t log[1 + SDIO_RX_TIMING_NUM * 4 * 2];
+    int n = 0;
+    unsigned delay0;
+    bool bypass0;
+    sdio_get_rx_timing(&delay0, &bypass0);
+    auto read = [&](int setting, uint32_t lba, uint32_t blocks) {
+        const uint32_t rec = sdio_get_recover_info()->count;
+        const uint64_t t0 = time_us_64();
+        const int rc = sdio_read_blocks(_buf, lba, blocks);
+        entry_t& e = log[n++];
+        e = {setting, lba, blocks, (uint32_t)(time_us_64() - t0), rc, sdio_get_recover_info()->count != rec, *sdio_get_recover_info()};
+        return rc;
+    };
+    sdio_set_rx_timing(1, false);  // default of the driver (delay 1, bypass 0)
+    uint32_t lbas[2] = {0, 0};
+    uint32_t num_lbas = 1;
+    if (read(-1, 0, 1) == SDIO_OK) {
+        const uint8_t* b = (const uint8_t*)_buf;
+        const uint32_t start = (uint32_t)b[454] | ((uint32_t)b[455] << 8) | ((uint32_t)b[456] << 16) | ((uint32_t)b[457] << 24);
+        if (b[510] == 0x55 && b[511] == 0xaa && b[450] != 0 && start != 0) lbas[num_lbas++] = start;
+    }
+    for (int i = 0; i < SDIO_RX_TIMING_NUM; i++) {
+        sdio_set_rx_timing((unsigned)i >> 1, (i & 1) != 0);
+        bool ok = true;
+        for (uint32_t r = 0; ok && r < 4; r++) {
+            for (uint32_t k = 0; ok && k < num_lbas; k++) {
+                ok = (read(i, lbas[k], 8) == SDIO_OK);
+            }
+        }
+    }
+    sdio_set_rx_timing(delay0, bypass0);
+
+    printf("rx timing calibration trace at %lu Hz (reads back to back, printed afterwards)\n", (unsigned long)sdio_get_clock_hz());
+    int recoveries = 0;
+    for (int j = 0; j < n; j++) {
+        const entry_t& e = log[j];
+        if (e.setting < 0) {
+            printf("  default (delay 1, bypass 0)");
+        } else {
+            printf("  delay %d, bypass %d", e.setting >> 1, e.setting & 1);
+        }
+        printf(": read %lu block(s) at LBA 0x%lx: %s (%lu us)", (unsigned long)e.blocks, (unsigned long)e.lba, sdio_result_str(e.rc),
+               (unsigned long)e.us);
+        if (e.recovered) {
+            recoveries++;
+            printf(", recover: CMD%u resp %08lx, CMD13 %s state %lu, CMD12 %s", e.ri.failed_cmd, (unsigned long)e.ri.failed_r1,
+                   sdio_result_str(e.ri.status_result), (unsigned long)((e.ri.status >> 9) & 0xf), e.ri.cmd12_sent ? "sent" : "not sent");
+            printf("\n    at recovery: DAT sm pc %u rx %u tx %u, CMD sm pc %u, DAT3-0 %x, rx DMA %s remaining %lu ctrl loaded %lu, "
+                   "token DMA %s remaining %lu",
+                   e.ri.dat_pc, e.ri.dat_rx_level, e.ri.dat_tx_level, e.ri.cmd_pc, e.ri.dat_pins, e.ri.rx_busy ? "busy" : "idle",
+                   (unsigned long)e.ri.rx_remaining, (unsigned long)e.ri.rx_ctrl_loaded, e.ri.tx_busy ? "busy" : "idle",
+                   (unsigned long)e.ri.tx_remaining);
+            printf("\n      clock sm %s, of %u samples: CLK high %u, DAT0 high %u", e.ri.clk_sm_enabled ? "enabled" : "DISABLED",
+                   e.ri.pin_samples, e.ri.clk_high, e.ri.dat0_high);
+        }
+        printf("\n");
+    }
+    printf("recoveries: %d, restored: ", recoveries);
 }
 
 static void _print_info()
@@ -148,6 +242,7 @@ static void _init()
         _print_info();
         _calibrate();
         _print_clock();
+        _print_clk_pad();
     }
 }
 
@@ -164,19 +259,20 @@ static void _dump_sector0()
     }
 }
 
-static void _scan_rx_timing()
+static void _scan_rx_timing(uint32_t lba = 0, uint32_t blocks = 8)
 {
     unsigned delay0;
     bool bypass0;
     sdio_get_rx_timing(&delay0, &bypass0);
-    printf("rx timing scan (20 x read 8 blocks at LBA 0 + CMD13 for each)\n");
+    printf("rx timing scan (20 x read %lu blocks at LBA %lu (0x%lx) + CMD13 for each)\n", (unsigned long)blocks, (unsigned long)lba,
+           (unsigned long)lba);
     for (int bypass = 0; bypass <= 1; bypass++) {
         for (unsigned delay = 0; delay <= 1; delay++) {
             sdio_set_rx_timing(delay, bypass);
             int ok = 0, crc = 0, other = 0;
             for (int t = 0; t < 20; t++) {
                 uint32_t st;
-                int rc = sdio_read_blocks(_buf, 0, 8);
+                int rc = sdio_read_blocks(_buf, lba, blocks);
                 if (rc == SDIO_OK) rc = sdio_get_card_status(&st);
                 if (rc == SDIO_OK) ok++;
                 else if (rc == SDIO_ERR_CRC) crc++;
@@ -190,12 +286,138 @@ static void _scan_rx_timing()
     _print_clock();
 }
 
+// read a block given by LBA in hex: dump its first bytes, then scan rx timing with 1 block (CMD17) and 8 blocks (CMD18)
+// reference block of the l key: the first successful read of the LBA (e.g. at a lower or proven clock)
+static uint8_t _ref[SDIO_BLOCK_SIZE] __attribute__((aligned(4)));
+static uint32_t _ref_lba = 0;
+static bool _ref_valid = false;
+static uint8_t _prev_fail[SDIO_BLOCK_SIZE];
+static bool _prev_fail_valid = false;
+
+// nibble n of a block in order of transmission (high nibble of each byte first, bit 3 on DAT3)
+static inline uint8_t _nibble(const uint8_t* blk, int n)
+{
+    return (n & 1) ? (blk[n / 2] & 0xf) : (blk[n / 2] >> 4);
+}
+
+// read the block repeatedly with the current settings and show how the data differs from the reference,
+// to tell a deterministic corruption (same bits every time, shift of the stream) from a random one
+static void _compare_with_ref(uint32_t lba)
+{
+    constexpr int REPEAT = 8;
+    constexpr int NIBBLES = SDIO_BLOCK_SIZE * 2;
+    const uint8_t* got = (const uint8_t*)_buf;
+    _prev_fail_valid = false;
+    printf("compare with reference (%d x read 1 block at LBA 0x%lx)\n", REPEAT, (unsigned long)lba);
+    for (int r = 0; r < REPEAT; r++) {
+        memset(_buf, 0x55, SDIO_BLOCK_SIZE);  // not to mistake stale data for received data
+        SDIO_CONFIG.pio->fdebug = 0xffffffffu;  // clear stall / overflow flags (write 1 to clear)
+        int rc = sdio_read_blocks(_buf, lba, 1);
+        const uint32_t fdebug = SDIO_CONFIG.pio->fdebug;
+        int diff_nibbles = 0;
+        int first = -1, last = -1;
+        int line_bits[4] = {0, 0, 0, 0};
+        int to1 = 0, to0 = 0;  // bits received as 1 instead of 0, and as 0 instead of 1
+        for (int n = 0; n < NIBBLES; n++) {
+            const uint8_t x = _nibble(got, n) ^ _nibble(_ref, n);
+            if (!x) continue;
+            diff_nibbles++;
+            if (first < 0) first = n;
+            last = n;
+            for (int l = 0; l < 4; l++) {
+                if (!(x & (1u << l))) continue;
+                line_bits[l]++;
+                if (_nibble(got, n) & (1u << l)) to1++; else to0++;
+            }
+        }
+        // RXSTALL of the DAT SM: autopush blocked by a full RX FIFO, which delays the sampling by a clock
+        printf("  #%d %s: FDEBUG rxstall %lx rxunder %lx txover %lx txstall %lx, ", r, sdio_result_str(rc),
+               (unsigned long)((fdebug >> PIO_FDEBUG_RXSTALL_LSB) & 0xfu), (unsigned long)((fdebug >> PIO_FDEBUG_RXUNDER_LSB) & 0xfu),
+               (unsigned long)((fdebug >> PIO_FDEBUG_TXOVER_LSB) & 0xfu), (unsigned long)((fdebug >> PIO_FDEBUG_TXSTALL_LSB) & 0xfu));
+        if (diff_nibbles == 0) {
+            printf("data same as reference%s\n", rc ? " (error in CRC or after data)" : "");
+            continue;
+        }
+        printf("%d nibbles differ (clock %d - %d of 1024), bits by DAT0-3 %d %d %d %d, 0->1 %d, 1->0 %d", diff_nibbles, first, last,
+               line_bits[0], line_bits[1], line_bits[2], line_bits[3], to1, to0);
+        // stream shifted by k nibbles from the first difference on?
+        for (int k = -3; k <= 3; k++) {
+            if (k == 0) continue;
+            int mismatch = 0;
+            for (int n = first; n < NIBBLES; n++) {
+                const int m = n - k;
+                if (m < 0 || m >= NIBBLES) continue;
+                if (_nibble(got, n) != _nibble(_ref, m)) mismatch++;
+            }
+            if (mismatch == 0) printf(", shifted by %+d clocks from clock %d", k, first);
+        }
+        if (_prev_fail_valid) printf(", %s previous failure", memcmp(_prev_fail, got, SDIO_BLOCK_SIZE) ? "differs from" : "same as");
+        printf("\n");
+        memcpy(_prev_fail, got, SDIO_BLOCK_SIZE);
+        _prev_fail_valid = true;
+        // received and reference bytes around the first difference
+        const int ofs0 = ((first / 2) & ~0xf) >= 16 ? ((first / 2) & ~0xf) - 16 : 0;
+        for (int ofs = ofs0; ofs < ofs0 + 48 && ofs < SDIO_BLOCK_SIZE; ofs += 16) {
+            printf("    %03x got:", ofs);
+            for (int j = 0; j < 16; j++) printf(" %02x", got[ofs + j]);
+            printf("\n    %03x ref:", ofs);
+            for (int j = 0; j < 16; j++) printf(" %02x", _ref[ofs + j]);
+            printf("\n");
+        }
+    }
+}
+
+static void _read_lba()
+{
+    printf("LBA in hex (BS to correct, Enter to end): ");
+    uint32_t lba = 0;
+    int digits = 0;
+    while (true) {
+        int c = getchar_timeout_us(100 * 1000);
+        if (c == PICO_ERROR_TIMEOUT) continue;
+        if (c == '\r' || c == '\n') break;
+        if (c == '\b' || c == 0x7f) {  // BS or DEL: remove the last digit
+            if (digits > 0) {
+                printf("\b \b");
+                lba >>= 4;
+                digits--;
+            }
+            continue;
+        }
+        int v = (c >= '0' && c <= '9') ? c - '0' : (c >= 'a' && c <= 'f') ? c - 'a' + 10 : (c >= 'A' && c <= 'F') ? c - 'A' + 10 : -1;
+        if (v < 0 || digits >= 8) continue;
+        putchar(c);
+        lba = (lba << 4) | (uint32_t)v;
+        digits++;
+    }
+    printf("\n");
+    if (digits == 0) return;
+    int rc = sdio_read_blocks(_buf, lba, 1);
+    printf("read LBA 0x%lx: %s\n", (unsigned long)lba, sdio_result_str(rc));
+    const uint8_t* b = (const uint8_t*)_buf;
+    for (int ofs = 0; ofs < 64; ofs += 16) {
+        printf("%03x:", ofs);
+        for (int j = 0; j < 16; j++) printf(" %02x", b[ofs + j]);
+        printf("\n");
+    }
+    if (rc == SDIO_OK && !(_ref_valid && _ref_lba == lba)) {
+        memcpy(_ref, _buf, SDIO_BLOCK_SIZE);
+        _ref_lba = lba;
+        _ref_valid = true;
+        printf("stored as reference of LBA 0x%lx\n", (unsigned long)lba);
+    }
+    if (_ref_valid && _ref_lba == lba) _compare_with_ref(lba);
+    _scan_rx_timing(lba, 1);
+    _scan_rx_timing(lba, 8);
+}
+
 static void _print_recover_info()
 {
     const sdio_recover_info_t* ri = sdio_get_recover_info();
-    printf("    recover #%lu: CMD%u resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count, ri->failed_cmd,
-           (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result), (unsigned long)ri->status,
+    printf("    recover #%lu: CMD%u arg %08lx resp %08lx, CMD13 %s status %08lx (state %lu), CMD12 %s\n", (unsigned long)ri->count,
+           ri->failed_cmd, (unsigned long)ri->failed_arg, (unsigned long)ri->failed_r1, sdio_result_str(ri->status_result), (unsigned long)ri->status,
            (unsigned long)((ri->status >> 9) & 0xf), ri->cmd12_sent ? "sent" : "not sent");
+    print_recover_state("      ");
 }
 
 static void _read_bench()
@@ -347,9 +569,12 @@ static void _help()
     printf(" H: toggle High Speed at next init (now %s)\n", _hs_enabled ? "on" : "off");
     printf(" d: dump end of LBA 0 (partition table)\n");
     printf(" s: scan rx timing\n");
+    printf(" l: read LBA given in hex (1st OK read is the reference), compare 8 reads with it, then scan rx timing by 1 and 8 blocks\n");
     printf(" a: calibrate rx timing (also done by i and c)\n");
+    printf(" A: trace of the calibration sequence (result and time of each read, settings not changed)\n");
     printf(" 0-1: rx delay (keep bypass), b: toggle input sync bypass\n");
     printf(" c: next clock divider (1.5 / 2 exceed 25 MHz: High Speed only)\n");
+    printf(" g: next drive strength of CLK pin (2 / 4 / 8 / 12 mA), v: toggle slew rate of CLK pin (slow / fast)\n");
     printf(" k: next chunk size (1 / 8 / 16 / 32 / 64 blocks)\n");
     printf(" m: next write size (16 / 64 / 256 / 1024 MB)\n");
     printf(" r: read benchmark (16 MB from LBA 0)\n");
@@ -379,7 +604,7 @@ int main()
     sleep_ms(1000);
     _help();
 
-    int clk_idx = -1;  // default of sdio_init()
+    int clk_idx = -1;  // option of the current clock (set by i)
     while (true) {
         int c = getchar_timeout_us(100 * 1000);
         if (c == PICO_ERROR_TIMEOUT) continue;
@@ -388,7 +613,7 @@ int main()
             continue;
         }
         switch (c) {
-            case 'i': _init(); clk_idx = -1; break;
+            case 'i': _init(); clk_idx = _clk_idx_of_current(); break;
             case 'H':
                 _hs_enabled = !_hs_enabled;
                 sdio_set_high_speed_enabled(_hs_enabled);
@@ -396,7 +621,9 @@ int main()
                 break;
             case 'd': _dump_sector0(); break;
             case 's': _scan_rx_timing(); break;
+            case 'l': _read_lba(); break;
             case 'a': _calibrate(); _print_clock(); break;
+            case 'A': _calibrate_trace(); _print_clock(); break;
             case '0': case '1': {
                 bool bypass;
                 sdio_get_rx_timing(nullptr, &bypass);
@@ -418,6 +645,18 @@ int main()
                 _calibrate();
                 _print_clock();
                 break;
+            case 'g': {
+                const uint pin = SDIO_CONFIG.pin_clk;
+                gpio_set_drive_strength(pin, (gpio_drive_strength)(((uint)gpio_get_drive_strength(pin) + 1) % 4));
+                _print_clk_pad();
+                break;
+            }
+            case 'v': {
+                const uint pin = SDIO_CONFIG.pin_clk;
+                gpio_set_slew_rate(pin, gpio_get_slew_rate(pin) == GPIO_SLEW_RATE_FAST ? GPIO_SLEW_RATE_SLOW : GPIO_SLEW_RATE_FAST);
+                _print_clk_pad();
+                break;
+            }
             case 'k':
                 _chunk_blocks = (_chunk_blocks >= BUF_BLOCKS) ? 1 : (_chunk_blocks == 1) ? 8 : _chunk_blocks * 2;
                 printf("chunk %lu blocks\n", (unsigned long)_chunk_blocks);

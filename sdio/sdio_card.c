@@ -100,6 +100,7 @@ static unsigned _rx_delay = 0;
 static bool _rx_bypass = false;
 static uint32_t _busy_min_us = 0;  // wait before checking busy on DAT0
 static uint8_t _last_cmd = 0;
+static uint32_t _last_arg = 0;
 static uint32_t _last_r1 = 0xffffffffu;  // response (bits 39:8) of the last command, all 1 if not received
 static sdio_recover_info_t _rec_info;
 static uint8_t _rx_calib_pass = 0;  // bit i: rx timing index i passed in the last calibration
@@ -222,11 +223,43 @@ static int _read_xfer(uint8_t idx, uint32_t arg, uint32_t* buf, uint32_t words, 
 //  correctly, so the state is checked by CMD13 (it also clears the error bits reported for the failed
 //  command, otherwise the next command would get them). CMD12 is sent in data / rcv state, or if the
 //  state is unknown (CMD12 in transfer state is an illegal command and only costs the command timeout)
+// debug: sample CLK and DAT0 at irregular intervals (a fixed interval could be a multiple of the clock period
+// and always see the same level) to tell whether the clock toggles and whether the card drives DAT0
+static void _sample_pins(void)
+{
+    const uint16_t n = 1000;
+    uint32_t lcg = 1;
+    uint16_t clk_high = 0, dat0_high = 0;
+    for (uint16_t i = 0; i < n; i++) {
+        lcg = lcg * 1664525u + 1013904223u;
+        busy_wait_at_least_cycles(1 + (lcg >> 26));  // 1 - 64 cycles
+        const uint64_t v = gpio_get_all64();
+        if ((v >> _cfg.pin_clk) & 1u) clk_high++;
+        if ((v >> _cfg.pin_dat0) & 1u) dat0_high++;
+    }
+    _rec_info.pin_samples = n;
+    _rec_info.clk_high = clk_high;
+    _rec_info.dat0_high = dat0_high;
+}
+
 static void _recover_data(void)
 {
     uint32_t r;
     _rec_info.failed_cmd = _last_cmd;
+    _rec_info.failed_arg = _last_arg;
     _rec_info.failed_r1 = _last_r1;
+    _rec_info.dat_pc = (uint8_t)(pio_sm_get_pc(_pio, _sm_dat) - _ofs);
+    _rec_info.cmd_pc = (uint8_t)(pio_sm_get_pc(_pio, _sm_cmd) - _ofs);
+    _rec_info.dat_rx_level = (uint8_t)pio_sm_get_rx_fifo_level(_pio, _sm_dat);
+    _rec_info.dat_tx_level = (uint8_t)pio_sm_get_tx_fifo_level(_pio, _sm_dat);
+    _rec_info.dat_pins = (uint8_t)((gpio_get_all64() >> _cfg.pin_dat0) & 0xfu);
+    _rec_info.rx_busy = dma_channel_is_busy(_dma_rx);
+    _rec_info.rx_remaining = dma_hw->ch[_dma_rx].transfer_count;
+    _rec_info.rx_ctrl_loaded = (uint32_t)((dma_hw->ch[_dma_rx_chain].read_addr - (uintptr_t)_ctrl_blocks) / 16);
+    _rec_info.tx_busy = dma_channel_is_busy(_dma_tx);
+    _rec_info.tx_remaining = dma_hw->ch[_dma_tx].transfer_count;
+    _rec_info.clk_sm_enabled = (_pio->ctrl & (1u << _sm_clk)) != 0;
+    _sample_pins();
     _abort_dat();
     _rec_info.status = 0xffffffffu;
     int rc = _cmd(13, (uint32_t)_info.rca << 16, RESP_R1, &r);
@@ -239,7 +272,37 @@ static void _recover_data(void)
         _rec_info.cmd12_sent = true;
     }
     (void)_wait_dat0_high(BUSY_TIMEOUT_US);
+    if (_rec_info.cmd12_sent) {
+        // CMD12 sent while the state was unknown may come after the card has finished the transfer by itself
+        // (e.g. a single block read): it is then an illegal command, which the card does not answer but
+        // reports by ILLEGAL_COMMAND in the response of the next command. CMD13 takes that report, whether
+        // its response can be received or not, so that the next read / write command is not failed by it
+        (void)_cmd(13, (uint32_t)_info.rca << 16, RESP_R1, &r);
+    }
     _rec_info.count++;
+}
+
+// bring the card to transfer state with the current rx timing, before a transfer whose result must not
+// depend on an earlier failure (rx timing calibration). CMD13 also takes error bits left by an earlier
+// command. False if the response cannot be received with the current rx timing, or the card stays in
+// another state
+static bool _ensure_transfer_state(void)
+{
+    for (int i = 0; i < 3; i++) {
+        uint32_t r;
+        const int rc = _cmd(13, (uint32_t)_info.rca << 16, RESP_R1, &r);
+        if ((rc != SDIO_OK && rc != SDIO_ERR_RESPONSE) || _last_r1 == 0xffffffffu) return false;  // not received
+        const uint32_t state = (_last_r1 >> 9) & 0xfu;
+        if (state == 4) {  // tran
+            if (rc == SDIO_OK) return true;
+            continue;  // error bits of an earlier command, cleared by this CMD13
+        }
+        if (state == 5 || state == 6) {  // data, rcv: stop the transfer
+            (void)_cmd(12, 0, RESP_R1, &r);
+        }
+        (void)_wait_dat0_high(BUSY_TIMEOUT_US);
+    }
+    return false;
 }
 
 // pins are (re)assigned to PIO at every sdio_init() because the application may have used them
@@ -498,6 +561,7 @@ void sdio_get_rx_timing(unsigned* delay, bool* bypass)
 static int _cmd(uint8_t idx, uint32_t arg, resp_t rt, uint32_t* resp)
 {
     _last_cmd = idx;
+    _last_arg = arg;
     _last_r1 = 0xffffffffu;
     const uint resp_bits = (rt == RESP_NONE) ? 0 : (rt == RESP_R2) ? 135 : 47;  // sampled bits after start bit
     uint8_t c[6] = {(uint8_t)(0x40u | idx), (uint8_t)(arg >> 24), (uint8_t)(arg >> 16), (uint8_t)(arg >> 8), (uint8_t)arg, 0};
@@ -745,10 +809,55 @@ int sdio_init(void)
     return SDIO_OK;
 }
 
-// rx timing index = delay * 2 + bypass, in order of sampling time (see sdio/README.md)
+// rx timing index = delay * 2 + bypass (the order of sampling times depends on the clock divider, see sdio/README.md)
 static inline void _set_rx_timing_index(unsigned idx)
 {
     sdio_set_rx_timing(idx >> 1, (idx & 1u) != 0);
+}
+
+// sampling phase of rx timing index i within one SD clock, in 1/256 system clocks: delay shifts sampling by
+// one PIO cycle (half an SD clock) later, bypass by 2 system clocks (input synchronizers) earlier. The order
+// of the phases depends on the clock divider, so it is not the order of the indexes
+static int32_t _rx_phase(unsigned i, int32_t div256)
+{
+    const int32_t period = 2 * div256;
+    int32_t p = (int32_t)(i >> 1) * div256 - (int32_t)(i & 1u) * 2 * 256;
+    p %= period;
+    return (p < 0) ? p + period : p;
+}
+
+// passing setting farthest from the failing ones in sampling phase (on the circle of one SD clock), as the
+// failing ones mark where the bits change. The center of the passing run is kept if all settings pass, or if
+// it is among the farthest ones (e.g. two settings of the same phase at an even divider)
+static int _select_rx_timing(uint8_t pass, int center, unsigned def)
+{
+    const uint8_t fail = (uint8_t)(~pass & ((1u << SDIO_RX_TIMING_NUM) - 1u));
+    if (fail == 0) return center;
+    const int32_t div256 = (int32_t)_div_int * 256 + _div_frac;
+    const int32_t period = 2 * div256;
+    int32_t dist[SDIO_RX_TIMING_NUM];
+    int32_t best = -1;
+    for (unsigned i = 0; i < SDIO_RX_TIMING_NUM; i++) {
+        dist[i] = -1;
+        if (!((pass >> i) & 1u)) continue;
+        int32_t d_min = period;
+        for (unsigned j = 0; j < SDIO_RX_TIMING_NUM; j++) {
+            if (!((fail >> j) & 1u)) continue;
+            int32_t d = _rx_phase(i, div256) - _rx_phase(j, div256);
+            if (d < 0) d = -d;
+            if (period - d < d) d = period - d;
+            if (d < d_min) d_min = d;
+        }
+        dist[i] = d_min;
+        if (d_min > best) best = d_min;
+    }
+    if (dist[center] == best) return center;
+    int sel = -1;
+    for (int i = 0; i < SDIO_RX_TIMING_NUM; i++) {  // nearest to the default among the farthest ones
+        if (dist[i] != best) continue;
+        if (sel < 0 || ((i > (int)def) ? i - (int)def : (int)def - i) < ((sel > (int)def) ? sel - (int)def : (int)def - sel)) sel = i;
+    }
+    return sel;
 }
 
 int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
@@ -775,7 +884,9 @@ int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
     uint8_t pass = 0;
     for (unsigned i = 0; i < SDIO_RX_TIMING_NUM; i++) {
         _set_rx_timing_index(i);
-        bool ok = true;
+        // each setting starts from transfer state, so that a failure with the previous setting (e.g. a card
+        // still sending data, or error bits reported for a command of the recovery) does not fail this one
+        bool ok = _ensure_transfer_state();
         for (uint32_t r = 0; ok && r < CALIB_REPEATS; r++) {
             for (uint32_t k = 0; ok && k < num_lbas; k++) {
                 ok = (_read_chunk((uint32_t*)work, lbas[k], blocks) == SDIO_OK);
@@ -786,7 +897,8 @@ int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
     _err = err;
     _rx_calib_pass = pass;
 
-    // center of the longest run of passing settings (the one nearer to the default if two)
+    // center of the longest run of passing settings (the one nearer to the default if two), used if the
+    // sampling phases cannot tell (see _select_rx_timing())
     int run_s = -1, run_len = 0;
     for (int s = 0; s < SDIO_RX_TIMING_NUM;) {
         if (!((pass >> s) & 1u)) {
@@ -803,13 +915,18 @@ int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
     }
     if (run_len == 0) {
         _set_rx_timing_index(def);
+        (void)_ensure_transfer_state();
+        _err = err;
         return SDIO_ERR_CRC;
     }
     const int lo = (2 * run_s + run_len - 1) / 2;
     const int hi = (2 * run_s + run_len) / 2;
     const int d_lo = (lo > (int)def) ? lo - (int)def : (int)def - lo;
     const int d_hi = (hi > (int)def) ? hi - (int)def : (int)def - hi;
-    _set_rx_timing_index((unsigned)((d_hi < d_lo) ? hi : lo));
+    const int center = (d_hi < d_lo) ? hi : lo;
+    _set_rx_timing_index((unsigned)_select_rx_timing(pass, center, def));
+    (void)_ensure_transfer_state();  // leave the card in transfer state after the failures of the calibration
+    _err = err;
     return SDIO_OK;
 }
 

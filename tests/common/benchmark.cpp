@@ -444,6 +444,21 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
             if (mode == PICO_FATFS_IF_SPI) {
                 cout << "Check CS pin (GP" << _config.pin_cs << (pin_cs_alt != config.pin_cs ? ", switched by 'c' after reset" : "") << ")" << endl;
             } else {
+                // state of the SDIO driver for debugging
+                unsigned delay;
+                bool bypass;
+                sdio_get_rx_timing(&delay, &bypass);
+                const sdio_error_count_t* e = sdio_get_error_count();
+                const sdio_recover_info_t* ri = sdio_get_recover_info();
+                printf("SDIO: clk %.2f MHz (%s), rx delay %u, bypass %d, rx calib pass 0x%x, last CMD%u\n",
+                       sdio_get_clock_hz() / 1e6, sdio_is_high_speed() ? "High Speed" : "Default Speed", delay, bypass ? 1 : 0,
+                       (unsigned) sdio_get_rx_calib_pass(), (unsigned) sdio_get_last_cmd());
+                printf("SDIO errors: cmd timeout %lu, cmd crc %lu, read crc %lu, write crc status %lu, data timeout %lu\n",
+                       (unsigned long) e->cmd_timeout, (unsigned long) e->cmd_crc_error, (unsigned long) e->read_crc_error,
+                       (unsigned long) e->write_crc_status_error, (unsigned long) e->data_timeout);
+                printf("SDIO recover #%lu: CMD%u arg %08lx resp %08lx, CMD13 %s status %08lx, CMD12 %s\n", (unsigned long) ri->count,
+                       (unsigned) ri->failed_cmd, (unsigned long) ri->failed_arg, (unsigned long) ri->failed_r1, sdio_result_str(ri->status_result),
+                       (unsigned long) ri->status, ri->cmd12_sent ? "sent" : "not sent");
                 cout << "Turn off the power and try again if the card has been accessed by SPI without power switch" << endl;
             }
         }

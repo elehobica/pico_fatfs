@@ -41,7 +41,7 @@ See [README.md](../README.md) for the usage from FatFs. This document describes 
 * Claimed by the first `sdio_init()` and released by `sdio_deinit()`. If any of them is not available, `sdio_init()` releases the others and returns `SDIO_ERR_RESOURCE`
 
 ## Rx timing
-The sampling phase of CMD / DAT input is selected from 4 settings (index = delay * 2 + bypass, in order of sampling time):
+The sampling phase of CMD / DAT input is selected from 4 settings (index = delay * 2 + bypass; the order of their sampling times depends on the clock divider):
 
 | Index | delay | bypass |
 ----|----|----
@@ -52,12 +52,14 @@ The sampling phase of CMD / DAT input is selected from 4 settings (index = delay
 
 * delay: half an SD clock of delay after the sync to the clock. bypass: bypass of the input synchronizers (2 system clocks earlier)
 * Delay 0 without bypass is used during the initialization (400 KHz), and index 2 is the default after raising the clock
-* `sdio_calibrate_rx_timing()` reads LBA 0 and the first partition 4 times with each setting. A setting passes if all reads have no error, and the center of the longest run of passing settings is selected
+* `sdio_calibrate_rx_timing()` reads LBA 0 and the first partition 4 times with each setting. A setting passes if all reads have no error. The passing setting farthest from the failing ones in sampling phase is selected: the phase of each setting within one SD clock is computed from the clock divider (delay: one PIO cycle later, bypass: 2 system clocks earlier), so its order differs from the order of the indexes. The center of the longest run of passing settings is selected if all settings pass or if it is among the farthest ones
+* Each setting starts with CMD13 (and CMD12 if the card is still sending data) with that setting, so that a failure with the previous setting does not fail it. A setting whose CMD13 response cannot be received fails without reads
 * `f_mount()` does the calibration with the staging buffer as work area. If no setting passes at High Speed, the card is initialized again at Default Speed
 * The calibration checks only reads, not writes
 
 ## Error recovery
 * After an error of read or write, DMA is aborted, the card state is checked by CMD13 and CMD12 is sent if needed, so that the card accepts the next command
+* If the response of the CMD13 cannot be received (e.g. wrong rx timing), CMD12 is sent without knowing the state. When the card has already finished the transfer (single block read), the CMD12 is an illegal command, which the card reports in the response of the next command. Another CMD13 after the CMD12 takes that report, so that it does not fail the next read or write
 * The driver does not retry. `sdio_diskio.c` retries a failed read or write 2 times
 
 ## License

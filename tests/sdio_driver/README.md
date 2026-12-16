@@ -11,10 +11,14 @@ Test of the SDIO driver ([sdio/](../../sdio/)) to examine new boards and cards.
 | `H` | toggle High Speed at the next `i` |
 | `d` | dump the end of LBA 0 (partition table) |
 | `s` | scan rx timing |
+| `l` | read the block at the LBA typed in hex (BS to correct, Enter to end, Enter alone to cancel), dump its first bytes, compare 8 reads with the reference and scan rx timing there by 1 block (CMD17) and 8 blocks (CMD18). The first successful read of an LBA becomes its reference: read it once at a proven clock, then again at the clock under test. The comparison shows the differing clocks and bits per DAT line, whether the stream is shifted, and whether a failure repeats the previous one |
 | `a` | calibrate rx timing (also done by `i` and `c`) |
+| `A` | trace of the calibration sequence as it was before the state check per setting (to reproduce failures caused by an earlier failure): the same reads as the calibration, with the result, time and recovery of each read. The reads follow each other as in the calibration and are printed afterwards (printing in between would give the card time to settle). The rx timing is restored afterwards |
 | `0`, `1` | set rx delay |
 | `b` | toggle input sync bypass |
 | `c` | next clock divider (1.5 and 2 are for High Speed only) |
+| `g` | next drive strength of the CLK pin (2 / 4 / 8 / 12 mA). Kept until changed again (init does not reset it) |
+| `v` | toggle slew rate of the CLK pin (slow / fast). Kept until changed again |
 | `k` | next chunk size (1 / 8 / 16 / 32 / 64 blocks per command) |
 | `m` | next write size (16 / 64 / 256 / 1024 MB) |
 | `r` | read benchmark (16 MB from LBA 0) |
