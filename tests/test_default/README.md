@@ -12,7 +12,7 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 | Pico Pin # | Pin Name | SDIO | SPI | microSD connector |
 ----|----|----|----|----
 |  3 | GND | GND | GND | VSS (6) |
-|  4 | GP2 | CLK | SPI0_SCK | CLK (5) |
+|  4 | GP2 | CLK | SPI0_SCK | CLK (5) via 22 ohm |
 |  5 | GP3 | CMD | SPI0_TX | CMD (3) |
 |  6 | GP4 | DAT0 | SPI0_RX | DAT0 (7) |
 |  7 | GP5 | DAT1 | - | DAT1 (8) |
@@ -22,7 +22,7 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) (via power switch if used) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
-* On a breadboard, put a series resistor of about 22 ohm on CLK near GP2 (not shown in the diagram, see [SDIO Pin Assignment](../../README.md#sdio-pin-assignment)).
+* CLK is connected through a series (damping) resistor of 22 ohm placed near GP2, for both Pico and Pico 2 (not shown in the diagram, see [SDIO Pin Assignment](../../README.md#sdio-pin-assignment)).
 * For a board wired for SPI only ([SPI Pin Assignment](../../README.md#spi-pin-assignment)), CS is GP5. Type `c` to switch CS to GP5 before starting SPI or SPI PIO. Do not select SDIO or AUTO on such a board: GP5 - GP7 are driven as outputs.
 * For other boards, modify the configuration in `main.cpp`.
 

@@ -131,7 +131,7 @@ Default pin assignment
 | Pico Pin # | Pin Name | Function | microSD connector |
 ----|----|----|----
 |  3 | GND | GND | VSS (6) |
-|  4 | GP2 | CLK | CLK (5) |
+|  4 | GP2 | CLK | CLK (5) via 22 ohm |
 |  5 | GP3 | CMD | CMD (3) |
 |  6 | GP4 | DAT0 | DAT0 (7) |
 |  7 | GP5 | DAT1 | DAT1 (8) |
@@ -142,7 +142,7 @@ Default pin assignment
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
 * All 6 pins need to be within GP0 - GP31 or GP16 - GP47 (rp2350B).
-* With long wires or a breadboard, put a series resistor of about 22 ohm on CLK near the pin of Pico / Pico 2. Without it, the card may count an extra clock where DAT0 to DAT3 change together, and High Speed fails with CRC errors. This was seen on a breadboard: with Pico 2 at 37.5 MHz, where 22 ohm made 50, 37.5 and 30 MHz work, and with Pico at 41.67 MHz, where High Speed fell back to Default Speed (25 MHz) without the resistor and worked with it.
+* CLK is connected through a series (damping) resistor of 22 ohm placed near the pin of Pico / Pico 2, for both Pico and Pico 2. Without it, the card may count an extra clock where DAT0 to DAT3 change together, and High Speed fails with CRC errors. This was seen on a breadboard: with Pico 2 at 37.5 MHz, where 22 ohm made 50, 37.5 and 30 MHz work, and with Pico at 41.67 MHz, where High Speed fell back to Default Speed (25 MHz) without the resistor and worked with it.
 
 ### SDIO Configuration
 Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and options by `pico_fatfs_set_sdio_config()` with `pico_fatfs_sdio_config_t` if the default is not suitable.
@@ -167,7 +167,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
   * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
 * Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
 * After a read or write has failed, `f_mount()` initializes and calibrates the card again, so retrying `f_mount()` as in the example above can recover.
-* `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur with long wires or a breadboard even with the resistor on CLK, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
+* `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur in another circuit (e.g. longer wires) even with the resistor on CLK, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
 * The actual operating clock is available by `pico_fatfs_get_sdio_clk_freq()` after `f_mount()`.
 
 #### SDIO pullup
@@ -192,7 +192,7 @@ Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, differe
 | Pico Pin # | Pin Name | SDIO | SPI | microSD connector |
 ----|----|----|----|----
 |  3 | GND | GND | GND | VSS (6) |
-|  4 | GP2 | CLK | SPI0_SCK | CLK (5) |
+|  4 | GP2 | CLK | SPI0_SCK | CLK (5) via 22 ohm |
 |  5 | GP3 | CMD | SPI0_TX | CMD (3) |
 |  6 | GP4 | DAT0 | SPI0_RX | DAT0 (7) |
 |  7 | GP5 | DAT1 | - | DAT1 (8) |
@@ -201,6 +201,7 @@ Pin assignment by `pico_fatfs_load_auto_default()`. Note that CS is GP7, differe
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
+* CLK / SCK is connected through 22 ohm as in [SDIO Pin Assignment](#sdio-pin-assignment).
 
 ### AUTO Usage
 `pico_fatfs_load_auto_default()` sets `PICO_FATFS_IF_AUTO` and the above pin assignment at once.
