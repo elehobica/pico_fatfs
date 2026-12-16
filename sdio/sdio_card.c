@@ -826,13 +826,13 @@ static int32_t _rx_phase(unsigned i, int32_t div256)
     return (p < 0) ? p + period : p;
 }
 
-// passing setting farthest from the failing ones in sampling phase (on the circle of one SD clock), as the
-// failing ones mark where the bits change. The center of the passing run is kept if all settings pass, or if
-// it is among the farthest ones (e.g. two settings of the same phase at an even divider)
-static int _select_rx_timing(uint8_t pass, int center, unsigned def)
+// passing settings farthest from the failing ones in sampling phase (on the circle of one SD clock), as the
+// failing ones mark where the bits change. All passing ones if all settings pass. More than one if they are
+// equally far (e.g. two settings of the same phase at an even divider)
+static uint8_t _farthest_rx_timings(uint8_t pass)
 {
     const uint8_t fail = (uint8_t)(~pass & ((1u << SDIO_RX_TIMING_NUM) - 1u));
-    if (fail == 0) return center;
+    if (fail == 0) return pass;
     const int32_t div256 = (int32_t)_div_int * 256 + _div_frac;
     const int32_t period = 2 * div256;
     int32_t dist[SDIO_RX_TIMING_NUM];
@@ -851,13 +851,24 @@ static int _select_rx_timing(uint8_t pass, int center, unsigned def)
         dist[i] = d_min;
         if (d_min > best) best = d_min;
     }
-    if (dist[center] == best) return center;
-    int sel = -1;
-    for (int i = 0; i < SDIO_RX_TIMING_NUM; i++) {  // nearest to the default among the farthest ones
-        if (dist[i] != best) continue;
-        if (sel < 0 || ((i > (int)def) ? i - (int)def : (int)def - i) < ((sel > (int)def) ? sel - (int)def : (int)def - sel)) sel = i;
+    uint8_t mask = 0;
+    for (unsigned i = 0; i < SDIO_RX_TIMING_NUM; i++) {
+        if (dist[i] == best) mask |= (uint8_t)(1u << i);
     }
-    return sel;
+    return mask;
+}
+
+// one of the candidates (mask) of _farthest_rx_timings(): the lowest index if some settings failed, the center
+// of the passing run if all passed (no bit change seen). The lowest index (delay 0 first, then bypass 0) is an
+// empirical rule: in the ties seen on rp2350 at 50 / 37.5 / 30 MHz (one card, breadboard), the other setting
+// failed now and then (about once in 2000 blocks at 50 MHz), too rarely to be found by more reads here
+static int _pick_rx_timing(uint8_t cand, bool all_pass, int center)
+{
+    if (all_pass) return center;
+    for (int i = 0; i < SDIO_RX_TIMING_NUM; i++) {
+        if ((cand >> i) & 1u) return i;
+    }
+    return center;
 }
 
 int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
@@ -924,7 +935,8 @@ int sdio_calibrate_rx_timing(void* work, uint32_t work_blocks)
     const int d_lo = (lo > (int)def) ? lo - (int)def : (int)def - lo;
     const int d_hi = (hi > (int)def) ? hi - (int)def : (int)def - hi;
     const int center = (d_hi < d_lo) ? hi : lo;
-    _set_rx_timing_index((unsigned)_select_rx_timing(pass, center, def));
+    const bool all_pass = (pass == (1u << SDIO_RX_TIMING_NUM) - 1u);
+    _set_rx_timing_index((unsigned)_pick_rx_timing(_farthest_rx_timings(pass), all_pass, center));
     (void)_ensure_transfer_state();  // leave the card in transfer state after the failures of the calibration
     _err = err;
     return SDIO_OK;
