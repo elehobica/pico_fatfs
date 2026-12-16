@@ -31,6 +31,9 @@
 #define SDIO_DISKIO_RETRY 2  // retries of a read / write command on error (e.g. CRC error)
 
 static DSTATUS _stat = STA_NOINIT;
+// a read / write failed after its retries: the next disk_initialize() (e.g. f_mount() retried by the
+// application) initializes and calibrates the card again instead of keeping the current state
+static bool _reinit = false;
 static bool _configured = false;  // pico_fatfs_set_sdio_config() or pico_fatfs_load_auto_default() called
 // FatFs passes the user buffer directly for whole sectors, which is not aligned to 4 bytes if the
 // buffer address and the file position differ in alignment (e.g. 6 bytes per frame of 24-bit stereo).
@@ -119,6 +122,7 @@ void sdio_disk_deinit(void)
 {
     sdio_deinit();
     _stat = STA_NOINIT;
+    _reinit = false;
 }
 
 static bool _init_and_calibrate(void)
@@ -143,10 +147,13 @@ static bool _init_card(void)
 DSTATUS sdio_disk_initialize(BYTE drv)
 {
     if (drv) return STA_NOINIT;
-    // keep the current clock / rx timing if the card is already initialized and calibrated
+    // keep the current clock / rx timing if the card is already initialized and calibrated, and no read /
+    // write has failed since: a retry after a failure must not reuse the state it failed with
     uint32_t status;
-    if ((sdio_get_rx_calib_pass() != 0 && sdio_get_card_status(&status) == SDIO_OK) || _init_card()) {
+    const bool keep = !_reinit && sdio_get_rx_calib_pass() != 0 && sdio_get_card_status(&status) == SDIO_OK;
+    if (keep || _init_card()) {
         _stat &= ~STA_NOINIT;
+        _reinit = false;
     } else {
         _stat = STA_NOINIT;
     }
@@ -158,6 +165,7 @@ static int _read(void* buf, uint32_t sector, uint32_t count)
     int rc;
     int retry = SDIO_DISKIO_RETRY;
     while ((rc = sdio_read_blocks(buf, sector, count)) != SDIO_OK && rc != SDIO_ERR_STATE && rc != SDIO_ERR_PARAM && retry-- > 0) {}
+    if (rc != SDIO_OK) _reinit = true;
     return rc;
 }
 
@@ -167,6 +175,7 @@ static int _write(const void* buf, uint32_t sector, uint32_t count)
     int rc;
     int retry = SDIO_DISKIO_RETRY;
     while ((rc = sdio_write_blocks(buf, sector, count)) != SDIO_OK && rc != SDIO_ERR_STATE && rc != SDIO_ERR_PARAM && retry-- > 0) {}
+    if (rc != SDIO_OK) _reinit = true;
     return rc;
 }
 #endif

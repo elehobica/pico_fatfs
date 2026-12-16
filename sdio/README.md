@@ -61,6 +61,7 @@ The sampling phase of CMD / DAT input is selected from 4 settings (index = delay
 * After an error of read or write, DMA is aborted, the card state is checked by CMD13 and CMD12 is sent if needed, so that the card accepts the next command
 * If the response of the CMD13 cannot be received (e.g. wrong rx timing), CMD12 is sent without knowing the state. When the card has already finished the transfer (single block read), the CMD12 is an illegal command, which the card reports in the response of the next command. Another CMD13 after the CMD12 takes that report, so that it does not fail the next read or write
 * The driver does not retry. `sdio_diskio.c` retries a failed read or write 2 times
+* If a read or write still fails, the next `disk_initialize()` initializes and calibrates the card again, so that `f_mount()` retried by the application does not reuse the state it failed with. Without a failure, `disk_initialize()` keeps the current clock and rx timing
 
 ## License
 `sdio.pio` and the structure of `sdio_card.c` are based on pico_sd_card of [pico-extras](https://github.com/raspberrypi/pico-extras) (Copyright (c) 2020 Raspberry Pi (Trading) Ltd., BSD-3-Clause). See [LICENSE](../LICENSE).
