@@ -11,9 +11,9 @@ int main()
     pico_fatfs_sdio_config_t sdio_config;
     pico_fatfs_get_sdio_config(&sdio_config);
 
-    // upper limit of SD clock lower than the default (no limit) for breadboards:
-    // 31.25 MHz for rp2040 (125 MHz / 4), 37.5 MHz for rp2350 (150 MHz / 4), switched by 's' at the prompt
-    sdio_config.clk_fast = 37500 * KHZ;
+    // upper limit of SD clock: no limit by default (41.67 MHz for rp2040, 50 MHz for rp2350), switched by 's' at the prompt.
+    // With a breadboard, put a series resistor of about 22 ohm on CLK (see README.md)
+    //sdio_config.clk_fast = 31250 * KHZ;
 
     // modify below if customized configuration is needed
     //spi_config.pin_cs = 5;

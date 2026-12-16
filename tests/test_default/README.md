@@ -22,6 +22,7 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) (via power switch if used) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
+* On a breadboard, put a series resistor of about 22 ohm on CLK near GP2 (not shown in the diagram, see [SDIO Pin Assignment](../../README.md#sdio-pin-assignment)).
 * For a board wired for SPI only ([SPI Pin Assignment](../../README.md#spi-pin-assignment)), CS is GP5. Type `c` to switch CS to GP5 before starting SPI or SPI PIO. Do not select SDIO or AUTO on such a board: GP5 - GP7 are driven as outputs.
 * For other boards, modify the configuration in `main.cpp`.
 
@@ -53,6 +54,6 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI if SDIO fails). CS is always GP7 |
 | `c` | switch CS pin for SPI and SPI PIO between GP7 (default) and GP5, kept until reset |
-| `s` | switch upper limit of SD clock for SDIO and AUTO one step down, from no limit down to 25 MHz: 41.67, 31.25 (default), 25 MHz for rp2040, 50, 37.5 (default), 30, 25 MHz for rp2350. Kept until reset |
+| `s` | switch upper limit of SD clock for SDIO and AUTO one step down, from no limit down to 25 MHz: 41.67 (default), 31.25, 25 MHz for rp2040, 50 (default), 37.5, 30, 25 MHz for rp2350. Kept until reset |
 | `n1` - `n9` | number of write and read passes (default 4), kept until reset |
 | Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |

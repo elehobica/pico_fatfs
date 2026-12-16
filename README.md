@@ -142,6 +142,7 @@ Default pin assignment
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
 * DAT0 to DAT3 need to be 4 consecutive pins in this order. CLK and CMD can be any other pins.
 * All 6 pins need to be within GP0 - GP31 or GP16 - GP47 (rp2350B).
+* With long wires or a breadboard, put a series resistor of about 22 ohm on CLK near the pin of Pico / Pico 2. Without it, the card may count an extra clock where DAT0 to DAT3 change together, and High Speed fails with CRC errors. This was seen with Pico 2 on a breadboard at 37.5 MHz, and 22 ohm made 50, 37.5 and 30 MHz work.
 
 ### SDIO Configuration
 Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and options by `pico_fatfs_set_sdio_config()` with `pico_fatfs_sdio_config_t` if the default is not suitable.
@@ -166,7 +167,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
   * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
 * Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
 * After a read or write has failed, `f_mount()` initializes and calibrates the card again, so retrying `f_mount()` as in the example above can recover.
-* `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur with long wires or a breadboard, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
+* `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur with long wires or a breadboard even with the resistor on CLK, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
 * The actual operating clock is available by `pico_fatfs_get_sdio_clk_freq()` after `f_mount()`.
 
 #### SDIO pullup
