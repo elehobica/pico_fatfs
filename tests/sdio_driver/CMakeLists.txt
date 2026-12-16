@@ -26,5 +26,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
+# vendored FatFs is not modified: ffunicode.c of R0.16 has variables unused with code page 932
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/../../fatfs/ffunicode.c PROPERTIES COMPILE_OPTIONS -Wno-unused-variable)
 
 pico_add_extra_outputs(${PROJECT_NAME})

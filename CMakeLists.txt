@@ -41,7 +41,7 @@ if (NOT TARGET pico_fatfs_for_custom)
         pio_spi
     )
 
-    # for usual applications: FatFs R0.15 included
+    # for usual applications: FatFs R0.16 included
     add_library(pico_fatfs INTERFACE)
 
     target_sources(pico_fatfs INTERFACE

@@ -302,8 +302,8 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     pico_fatfs_spi_config_t _config = config;
 
     stringstream ss;
-    FATFS fs;
-    FIL fil;
+    static FATFS fs;  // static: FATFS and FIL together exceed the default stack (2 KB) of the SDK
+    static FIL fil;
     FRESULT fr;     /* FatFs return code */
     UINT br;
     UINT bw;
@@ -709,7 +709,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         
         cout << "Saving log to " << filename << "..." << endl;
         
-        FIL log_file;
+        static FIL log_file;
         fr = f_open(&log_file, filename.c_str(), FA_WRITE | FA_CREATE_ALWAYS);
         if (fr != FR_OK) {
             cout << "Error opening log file: " << fr << endl;

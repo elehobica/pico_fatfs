@@ -6,7 +6,7 @@
 ## Overview
 FatFs library on Raspberry Pi Pico / Pico 2.
 This library supports:
-* FatFs R0.15 ([http://elm-chan.org/fsw/ff/00index_e.html](http://elm-chan.org/fsw/ff/00index_e.html))
+* FatFs R0.16 with patch 2 and the new ffunicode.c ([http://elm-chan.org/fsw/ff/00index_e.html](http://elm-chan.org/fsw/ff/00index_e.html))
 * Applicable for two types of SPI master functions
   * SPI function applied for compliant pin assignment with native SPI interface of Raspberry Pi Pico series
   * Otherwise, SPI PIO function applied for more flexible pin assignment
