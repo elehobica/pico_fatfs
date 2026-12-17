@@ -332,7 +332,7 @@ $ make -j4
 | <a href="doc/benchmark/02 - SanDisk 16GB/">2</a> | <img src="doc/microsd/sandisk_16g.jpg" width="60" /> | SanDisk | - | 16GB | - | microSDHC C4 | FAT32 |
 | <a href="doc/benchmark/03 - Samsung EVO Plus 32GB/">3</a> | <img src="doc/microsd/samsung_evo_plus_32g.jpg" width="60" /> | Samsung | EVO Plus | 32GB | MB-MC32GA | microSDHC UHS-I U1 | FAT32 |
 | <a href="doc/benchmark/04 - SanDisk Ultra 128GB/">4</a> | <img src="doc/microsd/sandisk_ultra_128g.jpg" width="60" /> | SanDisk | Ultra | 128GB | SDSQUNR-128G | microSDXC UHS-I C10 | exFAT |
-| 5 | <img src="doc/microsd/kioxia_exceria_64g.png" width="60" /> | Kioxia | Exceria | 64GB | LMEX1L064GG2 | microSDXC UHS-I U1 | exFAT |
+| 5 | <img src="doc/microsd/kioxia_exceria_64g.png" width="60" /> | Kioxia | Exceria | 64GB | LMEX1L064GG4 | microSDXC UHS-I U1 | exFAT |
 | <a href="doc/benchmark/06 - SanDisk Ultra 64GB/">6</a> | <img src="doc/microsd/sandisk_ultra_64g.jpg" width="60" /> | SanDisk | Ultra | 64GB | SDSQUAC-64G-GN6MN | microSDXC UHS-I A1 U1 | exFAT |
 | 7 | <img src="doc/microsd/sandisk_ultra_go_128g.png" width="60" /> | SanDisk | Ultra GO | 128GB | SDSQUGN-128G-GN6MN | microSDXC UHS-I A1 V10 | exFAT |
 | <a href="doc/benchmark/08 - Kioxia Exceria G2 256GB/">8</a> | <img src="doc/microsd/kioxia_exceria_g2_256g.jpg" width="60" /> | Kioxia  | Exceria G2 | 256GB | LMEX2L256GG2 | microSDXC UHS-I U3 V30 | exFAT |
