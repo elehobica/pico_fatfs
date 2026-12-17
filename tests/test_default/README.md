@@ -55,5 +55,6 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `a` | start by AUTO (SDIO, then SPI if SDIO fails). CS is always GP7 |
 | `c` | switch CS pin for SPI and SPI PIO between GP7 (default) and GP5, kept until reset |
 | `s` | switch upper limit of SD clock for SDIO and AUTO one step down, from no limit down to 25 MHz: 41.67 (default), 31.25, 25 MHz for rp2040, 50 (default), 37.5, 30, 25 MHz for rp2350. Kept until reset |
+| `u` | switch size of each read/write: 512 (default), 4096, 32768 bytes. The larger ones are passed to the driver as multiple sectors at once. The log file name gets the size, e.g. `benchmark_pico2_SDIO_4096.log`, except for 512. Kept until reset |
 | `n1` - `n9` | number of write and read passes (default 4), kept until reset |
 | Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |

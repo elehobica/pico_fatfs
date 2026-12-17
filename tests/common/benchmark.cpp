@@ -46,8 +46,11 @@ const bool PRE_ALLOCATE = true;
 // be avoid by writing a file header or reading the first record.
 const bool SKIP_FIRST_LATENCY = true;
 
-// Size of read/write.
-const size_t BUF_SIZE = 512;
+// Size of each read/write (changed by 'u' at the prompt). 512 bytes is the size of the committed logs.
+// The larger ones are passed to the driver as multiple sectors at once by FatFs.
+const size_t BUF_SIZE_OPTIONS[] = {512, 4096, 32768};
+const size_t NUM_BUF_SIZE_OPTIONS = sizeof(BUF_SIZE_OPTIONS) / sizeof(BUF_SIZE_OPTIONS[0]);
+const size_t BUF_SIZE_MAX = 32768;
 
 // File size in MB where MB = 1,000,000 bytes.
 const uint32_t FILE_SIZE_MB = 5;
@@ -64,8 +67,10 @@ const int KEY_ABORT = 0x03;  // Ctrl-C
 const uint32_t FILE_SIZE = 1000000UL*FILE_SIZE_MB;
 
 // Insure 4-byte alignment.
-uint32_t buf32[(BUF_SIZE + 3)/4];
+uint32_t buf32[(BUF_SIZE_MAX + 3)/4];
 uint8_t* buf = (uint8_t*)buf32;
+
+static size_t _buf_size_idx = 0;  // option of 'u', kept until reset
 
 stringstream ssof;
 
@@ -257,6 +262,7 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         }
         cout << "  s: switch upper limit of SD clock for SDIO / AUTO (now " << fixed << setprecision(2)
              << _sdio_clk_fast_freq(_sdio_clk_fast_idx) / 1e6 << " MHz" << (_sdio_clk_fast_idx == 0 ? ", no limit" : "") << ")" << endl;
+        cout << "  u: switch size of each read/write (now " << BUF_SIZE_OPTIONS[_buf_size_idx] << " bytes)" << endl;
         cout << "  n1 - n9: number of write and read passes (now " << (int) _pass_count << ")" << endl;
         cout << "  Ctrl-C: abort the test" << endl;
         int chr;
@@ -269,6 +275,10 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
             if (chr >= '1' && chr <= '9') {
                 _pass_count = chr - '0';
             }
+            continue;
+        }
+        if (chr == 'u') {
+            _buf_size_idx = (_buf_size_idx + 1) % NUM_BUF_SIZE_OPTIONS;
             continue;
         }
         if (chr == 's') {
@@ -370,11 +380,16 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     } else
 #endif
     {
-        cout << "Type any character to start (*: Auto select from SPI / SPI PIO, p: SPI PIO)" << endl;
-        while (!uart_is_readable_within_us(uart0, 1000)) {};
-
         int chr;
-        while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT || chr == KEY_ABORT) {}
+        while (true) {
+            cout << "Type any character to start (*: Auto select from SPI / SPI PIO, p: SPI PIO)" << endl;
+            cout << "  u: switch size of each read/write (now " << BUF_SIZE_OPTIONS[_buf_size_idx] << " bytes)" << endl;
+            while (!uart_is_readable_within_us(uart0, 1000)) {};
+
+            while ((chr = getchar_timeout_us(0)) == PICO_ERROR_TIMEOUT || chr == KEY_ABORT) {}
+            if (chr != 'u') break;
+            _buf_size_idx = (_buf_size_idx + 1) % NUM_BUF_SIZE_OPTIONS;
+        }
 
         if (chr == 'p') {
             _config.spi_inst = NULL;
@@ -533,6 +548,8 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         _error_blink(2);
     }
 
+    const size_t BUF_SIZE = BUF_SIZE_OPTIONS[_buf_size_idx];
+
     // fill buf with known data
     if (BUF_SIZE > 1) {
         for (size_t i = 0; i < (BUF_SIZE - 2); i++) {
@@ -546,7 +563,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     ss << "BUF_SIZE = " << BUF_SIZE << " bytes" << endl;
     ss << "Starting write test, please wait." << endl << endl;
 
-    // do write test
+    // do write test (FILE_SIZE rounded down to a multiple of BUF_SIZE)
     uint32_t n = FILE_SIZE/BUF_SIZE;
     ss << "write speed and latency" << endl;
     ss << "speed,max,min,avg" << endl;
@@ -705,7 +722,9 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #else
         const string if_str = spi_configured ? "_SPI" : "_SPI_PIO";
 #endif
-        string filename = "benchmark_" + pico_str + if_str + ".log";
+        // the size is added to the name except for 512 bytes, the size of the committed logs
+        const string size_str = (BUF_SIZE == BUF_SIZE_OPTIONS[0]) ? "" : "_" + to_string(BUF_SIZE);
+        string filename = "benchmark_" + pico_str + if_str + size_str + ".log";
         
         cout << "Saving log to " << filename << "..." << endl;
         

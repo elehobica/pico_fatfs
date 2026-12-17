@@ -573,6 +573,7 @@ static void _help()
     printf(" w: write benchmark + verify (DESTRUCTIVE, middle of card)\n");
     printf(" f: FatFs benchmark (same as pico_fatfs, creates bench.dat on formatted card, Ctrl-C to abort)\n");
     printf(" n1 - n9: number of write and read passes of f (now %d)\n", fatfs_bench_get_pass_count());
+    printf(" u: next size of each read/write of f (512 / 4096 / 32768 bytes, now %u)\n", (unsigned)fatfs_bench_get_buf_size());
     printf(" e: error counters and card status\n");
     printf(" p: pin levels (without card init)\n");
     printf(" h: help\n");
@@ -600,7 +601,7 @@ int main()
     while (true) {
         int c = getchar_timeout_us(100 * 1000);
         if (c == PICO_ERROR_TIMEOUT) continue;
-        if (c != 'i' && c != 'H' && c != 'h' && c != 'p' && c != 'n' && !_ready && c != '\r' && c != '\n') {
+        if (c != 'i' && c != 'H' && c != 'h' && c != 'p' && c != 'n' && c != 'u' && !_ready && c != '\r' && c != '\n') {
             printf("card not initialized ('i')\n");
             continue;
         }
@@ -667,6 +668,10 @@ int main()
                 printf("passes of f: %d\n", fatfs_bench_get_pass_count());
                 break;
             }
+            case 'u':
+                fatfs_bench_next_buf_size();
+                printf("size of each read/write of f: %u bytes\n", (unsigned)fatfs_bench_get_buf_size());
+                break;
             case 'e': _print_errors(); break;
             case 'p': _print_pins(); break;
             case 'h': _help(); break;

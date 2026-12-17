@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * tests/test_default and tests/test_variation1 support SPI, SPI PIO, SDIO and AUTO, selected at the prompt. The default CS for SPI of test_default is changed from GP5 to GP7 (switched by `c`). Upper limit of SD clock is switched by `s`
 * The tests turn off the power of the card between the tests by optional P-channel MOSFET (GP8 for test_default, GP17 for test_variation1)
 * The tests measure write and read 4 times each (previously 2 times), changed by `n1` - `n9` at the prompt, and abort the test by Ctrl-C
+* The tests switch the size of each read/write among 512 (default), 4096 and 32768 bytes by `u`
 * Move `tf_card.c` and the files of `pio/spi/` to `spi/`. No change for applications linking the CMake targets
 * SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
 * SPI PIO sets GPIO base of PIO for GP32 and above (rp2350B, not tested)

@@ -31,18 +31,31 @@
 
 static constexpr bool PRE_ALLOCATE = true;
 static constexpr bool SKIP_FIRST_LATENCY = true;
-static constexpr size_t BUF_SIZE = 512;
+static constexpr size_t BUF_SIZE_OPTIONS[] = {512, 4096, 32768};  // same as pico_fatfs benchmark
+static constexpr size_t NUM_BUF_SIZE_OPTIONS = sizeof(BUF_SIZE_OPTIONS) / sizeof(BUF_SIZE_OPTIONS[0]);
+static constexpr size_t BUF_SIZE_MAX = 32768;
 static constexpr uint32_t FILE_SIZE_MB = 5;
 static constexpr int PASS_COUNT_DEFAULT = 4;
 static constexpr int PASS_COUNT_MAX = 9;
 static constexpr int KEY_ABORT = 0x03;  // Ctrl-C
 static constexpr uint32_t FILE_SIZE = 1000000UL * FILE_SIZE_MB;
 
-static uint32_t _buf32[(BUF_SIZE + 3) / 4];
+static uint32_t _buf32[(BUF_SIZE_MAX + 3) / 4];
 static uint8_t* const _bufp = (uint8_t*)_buf32;
 static FATFS _fs;
 static FIL _fil;
 static int _pass_count = PASS_COUNT_DEFAULT;
+static size_t _buf_size_idx = 0;
+
+void fatfs_bench_next_buf_size()
+{
+    _buf_size_idx = (_buf_size_idx + 1) % NUM_BUF_SIZE_OPTIONS;
+}
+
+size_t fatfs_bench_get_buf_size()
+{
+    return BUF_SIZE_OPTIONS[_buf_size_idx];
+}
 
 void fatfs_bench_set_pass_count(int count)
 {
@@ -170,6 +183,8 @@ bool fatfs_bench()
     fr = f_open(&_fil, "bench.dat", FA_READ | FA_WRITE | FA_CREATE_ALWAYS);
     if (fr != FR_OK) return _fail("open", fr);
 
+    const size_t BUF_SIZE = BUF_SIZE_OPTIONS[_buf_size_idx];
+
     // fill buf with known data
     for (size_t i = 0; i < (BUF_SIZE - 2); i++) {
         _bufp[i] = 'A' + (i % 26);
@@ -181,7 +196,7 @@ bool fatfs_bench()
     _out("BUF_SIZE = %u bytes\n", (unsigned)BUF_SIZE);
     _out("Starting write test, please wait.\n\n");
 
-    const uint32_t n = FILE_SIZE / BUF_SIZE;
+    const uint32_t n = FILE_SIZE / BUF_SIZE;  // FILE_SIZE rounded down to a multiple of BUF_SIZE
     _out("write speed and latency\n");
     _out("speed,max,min,avg\n");
     _out("KB/Sec,usec,usec,usec\n");
@@ -266,7 +281,13 @@ bool fatfs_bench()
     } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
     printf("%c\n", c);
     if (c == 'y' || c == 'Y') {
-        const char* filename = "benchmark_" PICO_STR "_SDIO.log";
+        // the size is added to the name except for 512 bytes, the size of the committed logs
+        char filename[48];
+        if (BUF_SIZE == BUF_SIZE_OPTIONS[0]) {
+            snprintf(filename, sizeof(filename), "benchmark_" PICO_STR "_SDIO.log");
+        } else {
+            snprintf(filename, sizeof(filename), "benchmark_" PICO_STR "_SDIO_%u.log", (unsigned)BUF_SIZE);
+        }
         printf("Saving log to %s...\n", filename);
         FIL log_file;
         fr = f_open(&log_file, filename, FA_WRITE | FA_CREATE_ALWAYS);
