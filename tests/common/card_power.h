@@ -53,7 +53,7 @@ public:
 
 private:
     static constexpr uint32_t OFF_MIN_MS = 2000;  // no discharge circuit on VDD of the card
-    static constexpr uint32_t ON_WAIT_MS = 100;
+    static constexpr uint32_t ON_WAIT_MS = 1000;  // time for the card to settle after power on (100 ms may be too short for High Speed)
 
     const uint _pin_power_n;
     const uint _pin_clk;
