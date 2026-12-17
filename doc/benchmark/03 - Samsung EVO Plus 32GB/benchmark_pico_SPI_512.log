@@ -2,12 +2,16 @@
 == pico_fatfs_test ==
 =====================
 Pico (rp2040)
-SPI PIO configured
+SPI configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
-Operation  clk_slow: 100.00 KHz, clk_fast: 20.83 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+Active interface: SPI
+Operation  clk_slow:  99.68 KHz, clk_fast: 31.25 MHz
 mount ok
 Type is FAT32
 Card size:   32.00 GB (GB = 1E9 bytes)
+Card ID: MID 0x1b, OID SM, PNM EB1QT, PRV 3.0, MDT 2021/03
 
 FILE_SIZE_MB = 5
 BUF_SIZE = 512 bytes
@@ -16,13 +20,17 @@ Starting write test, please wait.
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-390.3560, 85996, 1091, 1310
-315.1787, 85526, 1091, 1623
+442.3321, 7171, 1024, 1156
+356.1787, 202015, 1027, 1435
+399.3674, 54203, 1011, 1280
+406.6433, 13873, 1029, 1257
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-1026.6283, 6230, 471, 498
-1027.6835, 6231, 471, 497
+1132.6869, 5319, 437, 451
+1128.5959, 5576, 437, 452
+1132.1740, 5514, 437, 451
+1132.4303, 5509, 437, 451
