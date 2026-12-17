@@ -1,13 +1,17 @@
 =====================
 == pico_fatfs_test ==
 =====================
-Pico (rp2040)
+Pico 2 (rp2350)
 SPI PIO configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
-Operation  clk_slow: 100.00 KHz, clk_fast: 20.83 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+Active interface: SPI PIO
+Operation  clk_slow: 100.00 KHz, clk_fast: 25.00 MHz
 mount ok
 Type is FAT16
 Card size:    2.00 GB (GB = 1E9 bytes)
+Card ID: MID 0x27, OID PH, PNM SD02G, PRV 2.0, MDT 2008/10
 
 FILE_SIZE_MB = 5
 BUF_SIZE = 512 bytes
@@ -16,13 +20,17 @@ Starting write test, please wait.
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-79.7855, 212781, 2466, 6414
-80.2581, 211640, 2470, 6376
+79.9616, 214361, 2425, 6400
+80.5555, 213879, 2413, 6352
+79.8837, 241045, 2416, 6406
+78.9178, 210304, 2417, 6484
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-678.4747, 2321, 586, 753
-678.5668, 1448, 586, 753
+859.7902, 2011, 512, 595
+860.5301, 1385, 512, 594
+860.6783, 1386, 512, 594
+860.5301, 1385, 512, 594

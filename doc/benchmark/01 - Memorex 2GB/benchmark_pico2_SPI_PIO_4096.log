@@ -4,25 +4,33 @@
 Pico 2 (rp2350)
 SPI PIO configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+Active interface: SPI PIO
 Operation  clk_slow: 100.00 KHz, clk_fast: 25.00 MHz
 mount ok
 Type is FAT16
 Card size:    2.00 GB (GB = 1E9 bytes)
+Card ID: MID 0x27, OID PH, PNM SD02G, PRV 2.0, MDT 2008/10
 
 FILE_SIZE_MB = 5
-BUF_SIZE = 512 bytes
+BUF_SIZE = 4096 bytes
 Starting write test, please wait.
 
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-80.8147, 217390, 2414, 6332
-81.5143, 243514, 2450, 6278
+642.7164, 221231, 1907, 6355
+664.3339, 219174, 1565, 6149
+604.9050, 220474, 1908, 6754
+592.9188, 220776, 1908, 6891
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-837.4673, 1984, 499, 611
-837.6077, 1983, 499, 611
+2167.0078, 3393, 1717, 1890
+2168.8889, 3076, 1717, 1888
+2167.0078, 3074, 1717, 1889
+2168.8889, 3075, 1717, 1888
