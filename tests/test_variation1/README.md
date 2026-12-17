@@ -18,6 +18,7 @@ Same as [test_default](../test_default/README.md) except for the pin assignment 
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 8.
 * SPI always works by SPI PIO because the pins do not match SPI function.
+* The drive strength of SCK / CLK on Pico 2 is set as in [test_default](../test_default/README.md#pin-assignment-for-both-sdio-and-spi).
 * For a board wired for SPI only, do not select SDIO or AUTO: GP19 - GP22 are driven as outputs.
 
 ## Card Power Switch
