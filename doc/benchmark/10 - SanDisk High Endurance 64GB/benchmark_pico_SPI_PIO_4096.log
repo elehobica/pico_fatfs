@@ -4,25 +4,33 @@
 Pico (rp2040)
 SPI PIO configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+Active interface: SPI PIO
 Operation  clk_slow: 100.00 KHz, clk_fast: 20.83 MHz
 mount ok
 Type is EXFAT
 Card size:   63.83 GB (GB = 1E9 bytes)
+Card ID: MID 0x03, OID SD, PNM SH64G, PRV 8.0, MDT 2021/01
 
 FILE_SIZE_MB = 5
-BUF_SIZE = 512 bytes
+BUF_SIZE = 4096 bytes
 Starting write test, please wait.
 
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-353.8344, 21739, 1129, 1445
-317.8840, 94981, 1146, 1609
+1250.5305, 25958, 2589, 3270
+1244.6127, 5473, 2624, 3287
+1259.0376, 6405, 2571, 3249
+1253.9824, 10188, 2589, 3262
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-889.3063, 3502, 508, 575
-891.8445, 665, 508, 573
+1522.5837, 3904, 2178, 2689
+1481.5061, 5395, 2178, 2764
+1481.5061, 5403, 2172, 2764
+1481.5061, 5440, 2177, 2763
