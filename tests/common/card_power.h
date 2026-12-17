@@ -30,11 +30,14 @@ public:
         gpio_init(_pin_power_n);
         gpio_put(_pin_power_n, true);
         gpio_set_dir(_pin_power_n, GPIO_OUT);
-        // not to supply the card through the signal pins
+        // not to supply the card through the signal pins: drive them low
+        // (a pull-down is not enough on rp2350: by erratum RP2350-E9 a pin that was high may stay at about 2 V)
         for (uint pin = 0; pin < NUM_BANK0_GPIOS; pin++) {
             if (!((_pin_mask >> pin) & 1u)) continue;
             gpio_init(pin);
-            gpio_pull_down(pin);
+            gpio_disable_pulls(pin);
+            gpio_put(pin, false);
+            gpio_set_dir(pin, GPIO_OUT);
         }
         _off_time = get_absolute_time();
     }
@@ -45,8 +48,13 @@ public:
         sleep_until(delayed_by_ms(_off_time, OFF_MIN_MS));
         gpio_put(_pin_power_n, false);
         for (uint pin = 0; pin < NUM_BANK0_GPIOS; pin++) {
-            if (!((_pin_mask >> pin) & 1u) || pin == _pin_clk) continue;
-            gpio_pull_up(pin);
+            if (!((_pin_mask >> pin) & 1u)) continue;
+            gpio_set_dir(pin, GPIO_IN);
+            if (pin == _pin_clk) {
+                gpio_pull_down(pin);
+            } else {
+                gpio_pull_up(pin);
+            }
         }
         sleep_ms(ON_WAIT_MS);
     }
