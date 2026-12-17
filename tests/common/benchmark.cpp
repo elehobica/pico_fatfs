@@ -203,6 +203,39 @@ static bool _use_cs_alt = false;  // CS pin for SPI switched by 'c', kept until 
 // 41.67, 31.25, 25 MHz at 125 MHz (rp2040), 50, 37.5, 30, 25 MHz at 150 MHz (rp2350)
 static uint _sdio_clk_fast_idx = 0;
 
+// batch of the tests started by 'r': each test saves its log without asking
+struct BatchStep {
+    pico_fatfs_if_t mode;
+    bool spi_pio;
+    size_t buf_size_idx;
+};
+static const BatchStep BATCH_STEPS[] = {
+    {PICO_FATFS_IF_SPI, false, 0}, {PICO_FATFS_IF_SPI, false, 1},
+    {PICO_FATFS_IF_SPI, true, 0},  {PICO_FATFS_IF_SPI, true, 1},
+    {PICO_FATFS_IF_SDIO, false, 0}, {PICO_FATFS_IF_SDIO, false, 1},
+};
+static const int NUM_BATCH_STEPS = sizeof(BATCH_STEPS) / sizeof(BATCH_STEPS[0]);
+static int _batch_step = -1;  // -1: no batch
+static size_t _batch_saved_buf_size_idx = 0;  // option of 'u' restored at the end of the batch
+
+static void _batch_next()
+{
+    if (_batch_step < 0) return;
+    if (++_batch_step >= NUM_BATCH_STEPS) {
+        _batch_step = -1;
+        _buf_size_idx = _batch_saved_buf_size_idx;
+        cout << endl << "Batch done" << endl;
+    }
+}
+
+static void _batch_cancel()
+{
+    if (_batch_step < 0) return;
+    _batch_step = -1;
+    _buf_size_idx = _batch_saved_buf_size_idx;
+    cout << "Batch canceled" << endl;
+}
+
 static uint _sdio_clk_fast_divisor(uint idx)
 {
     const uint32_t sys_hz = clock_get_hz(clk_sys);
@@ -252,6 +285,15 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
     const bool has_cs_alt = pin_cs_alt != pin_cs;
     while (true) {
         const uint pin_cs_spi = _use_cs_alt ? pin_cs_alt : pin_cs;
+        if (_batch_step >= 0) {
+            const BatchStep& step = BATCH_STEPS[_batch_step];
+            _buf_size_idx = step.buf_size_idx;
+            cout << "Batch " << _batch_step + 1 << "/" << NUM_BATCH_STEPS << ": " << (step.mode == PICO_FATFS_IF_SDIO ? "SDIO" : step.spi_pio ? "SPI PIO" : "SPI")
+                 << ", " << BUF_SIZE_OPTIONS[_buf_size_idx] << " bytes" << endl;
+            if (step.spi_pio) spi_config.spi_inst = NULL;
+            spi_config.pin_cs = pin_cs_spi;
+            return step.mode;
+        }
         cout << "Type any character to start:" << endl;
         cout << "  *: SPI (auto select from SPI / SPI PIO)" << endl;
         cout << "  p: SPI PIO" << endl;
@@ -264,6 +306,7 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
              << _sdio_clk_fast_freq(_sdio_clk_fast_idx) / 1e6 << " MHz" << (_sdio_clk_fast_idx == 0 ? ", no limit" : "") << ")" << endl;
         cout << "  u: switch size of each read/write (now " << BUF_SIZE_OPTIONS[_buf_size_idx] << " bytes)" << endl;
         cout << "  n1 - n9: number of write and read passes (now " << (int) _pass_count << ")" << endl;
+        cout << "  r: run SPI, SPI PIO, SDIO with 512 and 4096 bytes each, saving the logs (needs the power switch of the card)" << endl;
         cout << "  Ctrl-C: abort the test" << endl;
         int chr;
         while ((chr = getchar_timeout_us(1000)) == PICO_ERROR_TIMEOUT) {}
@@ -279,6 +322,11 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         }
         if (chr == 'u') {
             _buf_size_idx = (_buf_size_idx + 1) % NUM_BUF_SIZE_OPTIONS;
+            continue;
+        }
+        if (chr == 'r') {
+            _batch_saved_buf_size_idx = _buf_size_idx;
+            _batch_step = 0;
             continue;
         }
         if (chr == 's') {
@@ -412,6 +460,14 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         // modify if customized configuration for SPI PIO is needed
         pico_fatfs_config_spi_pio(SPI_PIO_DEFAULT_PIO, SPI_PIO_DEFAULT_SM);
     }
+#if PICO_FATFS_SDIO
+    // SPI of the batch falls back to SPI PIO with these pins: skipped, SPI PIO follows
+    if (_batch_step >= 0 && use_spi && !spi_configured && !BATCH_STEPS[_batch_step].spi_pio) {
+        cout << "SPI not available with these pins, skipped" << endl;
+        _batch_next();
+        return 0;
+    }
+#endif
     if (use_spi) {
         ss << (spi_configured ? "SPI configured" : "SPI PIO configured") << endl;
         ss << "Configured clk_slow: " << fixed << setw(6) << setprecision(2)
@@ -701,7 +757,17 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
     }
 
     int response = 'n';
-    while (!aborted) {
+#if PICO_FATFS_SDIO
+    if (_batch_step >= 0) {
+        if (aborted) {
+            _batch_cancel();
+        } else {
+            response = 'y';
+            cout << "y (batch)" << endl;
+        }
+    }
+#endif
+    while (!aborted && response == 'n') {
         while (!uart_is_readable(uart0)) {
             sleep_ms(10);
         }
@@ -758,6 +824,9 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
         power->off();
         cout << "Card power OFF" << endl;
     }
+#if PICO_FATFS_SDIO
+    _batch_next();
+#endif
 
     return 0;
 }
