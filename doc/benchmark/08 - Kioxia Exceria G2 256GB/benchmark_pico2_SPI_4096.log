@@ -4,25 +4,34 @@
 Pico 2 (rp2350)
 SPI configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+SCK / CLK pad: 8 mA, fast
+Active interface: SPI
 Operation  clk_slow: 100.00 KHz, clk_fast: 37.50 MHz
 mount ok
 Type is EXFAT
 Card size:  247.57 GB (GB = 1E9 bytes)
+Card ID: MID 0x02, OID TM, PNM SE256, PRV 9.0, MDT 2023/07
 
 FILE_SIZE_MB = 5
-BUF_SIZE = 512 bytes
+BUF_SIZE = 4096 bytes
 Starting write test, please wait.
 
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-534.6108, 8778, 920, 956
-528.8987, 8398, 924, 966
+1959.6549, 18715, 1796, 2072
+1968.1449, 18230, 1807, 2049
+1994.0623, 18885, 1779, 2022
+2007.6818, 18952, 1785, 2018
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-2204.4443, 649, 215, 231
-2178.5098, 652, 215, 234
+3472.6338, 1529, 1161, 1178
+3477.4670, 1596, 1161, 1176
+3477.4670, 1587, 1161, 1177
+3470.2222, 1521, 1161, 1178
