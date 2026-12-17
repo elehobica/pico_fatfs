@@ -165,7 +165,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
 * High Speed (up to 50 MHz) is used if the card supports it and `high_speed` is `true`, otherwise Default Speed (up to 25 MHz). UHS-I modes are not available because they need 1.8V signals.
   * For rp2040 (125 MHz), 41.67 MHz for High Speed and 25 MHz for Default Speed
   * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
-* Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used.
+* Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used. `pico_fatfs_set_sdio_fallback_enabled(false)` disables this fallback, so that `f_mount()` fails instead (e.g. for a benchmark at the intended clock).
 * After a read or write has failed, `f_mount()` initializes and calibrates the card again, so retrying `f_mount()` as in the example above can recover.
 * `clk_fast` limits the clock (`SDIO_CLK_FAST_DEFAULT` = 50 MHz: no limit). Lower it if errors occur in another circuit (e.g. longer wires) even with the resistor on CLK, e.g. `31250 * KHZ`. The actual clock is the highest one not exceeding it: system clock / 3, / 4, / 5 and so on (31.25 MHz for rp2040, 30 MHz for rp2350 by `31250 * KHZ`). High Speed is not used if it is 25 MHz or less.
 * The actual operating clock is available by `pico_fatfs_get_sdio_clk_freq()` after `f_mount()`.

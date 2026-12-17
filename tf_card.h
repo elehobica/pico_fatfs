@@ -210,6 +210,23 @@ void pico_fatfs_get_sdio_config(pico_fatfs_sdio_config_t* config);
 uint pico_fatfs_get_sdio_clk_freq(void);
 
 /**
+* Enable / disable the fallback to Default Speed of SDIO
+* If enabled (default), f_mount() initializes the card again at Default Speed (up to 25 MHz) when the timing
+* to receive data cannot be calibrated at High Speed. If disabled, f_mount() fails instead, e.g. for a benchmark
+* that must run at the intended clock. A card without High Speed uses Default Speed in either case.
+*
+* @param[in] enable true to enable the fallback
+*/
+void pico_fatfs_set_sdio_fallback_enabled(bool enable);
+
+/**
+* Get whether the fallback to Default Speed of SDIO is enabled
+*
+* @return true if enabled
+*/
+bool pico_fatfs_get_sdio_fallback_enabled(void);
+
+/**
 * Load the default for a board wired for both SPI and SDIO
 * Sets the mode to PICO_FATFS_IF_AUTO, SPI to the default with CS GP7 and SDIO to the default.
 * Change items afterwards by pico_fatfs_get_xxx_config() / pico_fatfs_set_xxx_config() if needed.

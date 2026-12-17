@@ -203,6 +203,10 @@ static bool _use_cs_alt = false;  // CS pin for SPI switched by 'c', kept until 
 // 41.67, 31.25, 25 MHz at 125 MHz (rp2040), 50, 37.5, 30, 25 MHz at 150 MHz (rp2350)
 static uint _sdio_clk_fast_idx = 0;
 
+// fallback to Default Speed when the calibration fails at High Speed, switched by 'F', kept until reset
+// (not allowed by default: the benchmark runs at the intended clock or fails)
+static bool _sdio_fallback = false;
+
 // batch of the tests started by 'r': each test saves its log without asking
 struct BatchStep {
     pico_fatfs_if_t mode;
@@ -304,6 +308,8 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         }
         cout << "  s: switch upper limit of SD clock for SDIO / AUTO (now " << fixed << setprecision(2)
              << _sdio_clk_fast_freq(_sdio_clk_fast_idx) / 1e6 << " MHz" << (_sdio_clk_fast_idx == 0 ? ", no limit" : "") << ")" << endl;
+        cout << "  F: switch fallback to Default Speed when High Speed fails for SDIO / AUTO (now "
+             << (_sdio_fallback ? "allowed" : "not allowed") << ")" << endl;
         cout << "  u: switch size of each read/write (now " << BUF_SIZE_OPTIONS[_buf_size_idx] << " bytes)" << endl;
         cout << "  n1 - n9: number of write and read passes (now " << (int) _pass_count << ")" << endl;
         cout << "  r: run SPI, SPI PIO, SDIO with 512 and 4096 bytes each, saving the logs (needs the power switch of the card)" << endl;
@@ -322,6 +328,10 @@ static pico_fatfs_if_t _select_interface(pico_fatfs_spi_config_t& spi_config, ui
         }
         if (chr == 'u') {
             _buf_size_idx = (_buf_size_idx + 1) % NUM_BUF_SIZE_OPTIONS;
+            continue;
+        }
+        if (chr == 'F') {
+            _sdio_fallback = !_sdio_fallback;
             continue;
         }
         if (chr == 'r') {
@@ -484,6 +494,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
             _error_blink(1);
         }
         pico_fatfs_set_interface(mode);
+        pico_fatfs_set_sdio_fallback_enabled(_sdio_fallback);
         ss << "Interface mode: " << _mode_str(mode) << endl;
         if (use_spi) {
             ss << "SPI pins: SCK GP" << _config.pin_sck << ", MOSI GP" << _config.pin_mosi << ", MISO GP" << _config.pin_miso
@@ -493,6 +504,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
             ss << "SDIO pins: CLK GP" << sc->pin_clk << ", CMD GP" << sc->pin_cmd << ", DAT0-3 GP" << sc->pin_dat0
                << "-" << sc->pin_dat0 + 3 << ", PIO" << PIO_NUM(sc->pio) << endl;
             ss << "SDIO clk_fast: " << fixed << setw(5) << setprecision(2) << sc->clk_fast / 1e6 << " MHz (upper limit)" << endl;
+            ss << "SDIO fallback to Default Speed: " << (_sdio_fallback ? "allowed" : "not allowed") << endl;
         }
     }
 #endif
@@ -531,6 +543,9 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
                        (unsigned) ri->failed_cmd, (unsigned long) ri->failed_r1, sdio_result_str(ri->status_result),
                        (unsigned long) ri->status, ri->cmd12_sent ? "sent" : "not sent");
                 cout << "Turn off the power and try again if the card has been accessed by SPI without power switch" << endl;
+                if (!_sdio_fallback) {
+                    cout << "Fallback to Default Speed is not allowed: lower the clock by 's' or allow it by 'F' after reset" << endl;
+                }
             }
         }
 #endif
@@ -788,9 +803,7 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #else
         const string if_str = spi_configured ? "_SPI" : "_SPI_PIO";
 #endif
-        // the size is added to the name except for 512 bytes, the size of the committed logs
-        const string size_str = (BUF_SIZE == BUF_SIZE_OPTIONS[0]) ? "" : "_" + to_string(BUF_SIZE);
-        string filename = "benchmark_" + pico_str + if_str + size_str + ".log";
+        string filename = "benchmark_" + pico_str + if_str + "_" + to_string(BUF_SIZE) + ".log";
         
         cout << "Saving log to " << filename << "..." << endl;
         

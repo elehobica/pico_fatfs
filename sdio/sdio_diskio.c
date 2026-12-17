@@ -34,6 +34,7 @@ static DSTATUS _stat = STA_NOINIT;
 // a read / write failed after its retries: the next disk_initialize() (e.g. f_mount() retried by the
 // application) initializes and calibrates the card again instead of keeping the current state
 static bool _reinit = false;
+static bool _fallback_enabled = true;  // fallback to Default Speed if the calibration fails at High Speed
 static bool _configured = false;  // pico_fatfs_set_sdio_config() or pico_fatfs_load_auto_default() called
 // FatFs passes the user buffer directly for whole sectors, which is not aligned to 4 bytes if the
 // buffer address and the file position differ in alignment (e.g. 6 bytes per frame of 24-bit stereo).
@@ -109,6 +110,16 @@ uint pico_fatfs_get_sdio_clk_freq(void)
     return c.clk_fast;
 }
 
+void pico_fatfs_set_sdio_fallback_enabled(bool enable)
+{
+    _fallback_enabled = enable;
+}
+
+bool pico_fatfs_get_sdio_fallback_enabled(void)
+{
+    return _fallback_enabled;
+}
+
 /*-----------------------------------------------------------------------*/
 /* Internal functions for diskio_dispatch.c                              */
 /*-----------------------------------------------------------------------*/
@@ -131,11 +142,11 @@ static bool _init_and_calibrate(void)
 }
 
 // initialize and calibrate rx timing (the staging buffer is used as work area)
-// if no rx timing passes at High Speed, initialize again at Default Speed
+// if no rx timing passes at High Speed, initialize again at Default Speed (if the fallback is enabled)
 static bool _init_card(void)
 {
     if (_init_and_calibrate()) return true;
-    if (!sdio_is_high_speed()) return false;
+    if (!_fallback_enabled || !sdio_is_high_speed()) return false;
     sdio_set_high_speed_enabled(false);
     const bool ok = _init_and_calibrate();
     sdio_card_config_t c;

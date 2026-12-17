@@ -20,6 +20,7 @@
 #include "ff.h"
 #include "diskio.h"
 #include "sdio_card.h"
+#include "tf_card.h"
 
 #if defined(PICO_RP2350)
 #define PICO_STR_LONG "Pico 2 (rp2350)"
@@ -158,6 +159,7 @@ bool fatfs_bench()
     _out("======================\n");
     _out("%s\n", PICO_STR_LONG);
     _out("SDIO (4-bit) configured\n");
+    _out("SDIO fallback to Default Speed: %s\n", pico_fatfs_get_sdio_fallback_enabled() ? "allowed" : "not allowed");
 
     fr = f_mount(&_fs, "", 1);
     if (fr != FR_OK) return _fail("mount", fr);
@@ -281,13 +283,8 @@ bool fatfs_bench()
     } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
     printf("%c\n", c);
     if (c == 'y' || c == 'Y') {
-        // the size is added to the name except for 512 bytes, the size of the committed logs
         char filename[48];
-        if (BUF_SIZE == BUF_SIZE_OPTIONS[0]) {
-            snprintf(filename, sizeof(filename), "benchmark_" PICO_STR "_SDIO.log");
-        } else {
-            snprintf(filename, sizeof(filename), "benchmark_" PICO_STR "_SDIO_%u.log", (unsigned)BUF_SIZE);
-        }
+        snprintf(filename, sizeof(filename), "benchmark_" PICO_STR "_SDIO_%u.log", (unsigned)BUF_SIZE);
         printf("Saving log to %s...\n", filename);
         FIL log_file;
         fr = f_open(&log_file, filename, FA_WRITE | FA_CREATE_ALWAYS);

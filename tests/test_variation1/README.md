@@ -32,7 +32,8 @@ Console is UART0 (GP0 / GP1, 115200 baud)
 | `d` | start by SDIO |
 | `a` | start by AUTO (SDIO, then SPI PIO if SDIO fails) |
 | `s` | switch upper limit of SD clock for SDIO and AUTO one step down, from no limit (default) down to 25 MHz: 41.67, 31.25, 25 MHz for rp2040, 50, 37.5, 30, 25 MHz for rp2350. Kept until reset |
-| `u` | switch size of each read/write: 512 (default), 4096, 32768 bytes. The larger ones are passed to the driver as multiple sectors at once. The log file name gets the size, e.g. `benchmark_pico2_SDIO_4096.log`, except for 512. Kept until reset |
+| `F` | allow / not allow (default) the fallback to Default Speed when the calibration fails at High Speed for SDIO and AUTO. Not allowed, `f_mount()` fails, so that the benchmark does not run at a clock other than intended. Kept until reset |
+| `u` | switch size of each read/write: 512 (default), 4096, 32768 bytes. The larger ones are passed to the driver as multiple sectors at once. The log file name ends with the size, e.g. `benchmark_pico2_SDIO_512.log`. Kept until reset |
 | `n1` - `n9` | number of write and read passes (default 4), kept until reset |
 | `r` | run SPI, SPI PIO and SDIO with 512 and 4096 bytes each (6 tests), saving each log without asking. SPI is skipped if its pins are not available for SPI. Needs the power switch of the card, because the card stays in SPI mode until its power is turned off. Ctrl-C cancels the rest |
 | Ctrl-C | abort the test in progress. The file is closed and the card is unmounted (and turned off by the power switch), then the prompt appears again |

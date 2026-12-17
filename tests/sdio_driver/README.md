@@ -25,6 +25,7 @@ Test of the SDIO driver ([sdio/](../../sdio/)) to examine new boards and cards.
 | `w` | write benchmark and verify. **DESTROYS data** in the middle of the card and may break the file system (asks `y`) |
 | `f` | FatFs benchmark, same procedure as the other tests (needs a formatted card). Ctrl-C aborts it |
 | `n1` - `n9` | number of write and read passes of `f` (default 4), kept until reset |
+| `F` | allow / not allow (default) the fallback to Default Speed at `f_mount()` of `f` when the calibration fails at High Speed, as in the other tests. Kept until reset |
 | `u` | switch size of each read/write of `f`: 512 (default), 4096, 32768 bytes, as in the other tests. Kept until reset |
 | `e` | error counters and card status |
 | `p` | pin levels (also before `i`) |
