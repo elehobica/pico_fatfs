@@ -6,8 +6,9 @@ Interface mode: SDIO
 SDIO pins: CLK GP2, CMD GP3, DAT0-3 GP4-7, PIO0
 SDIO clk_fast: 50.00 MHz (upper limit)
 SDIO fallback to Default Speed: not allowed
+SCK / CLK pad: 4 mA, slow
 Active interface: SDIO
-Operation  clk: 50.00 MHz (High Speed, rx delay 0, bypass 0)
+Operation  clk: 50.00 MHz (High Speed, rx delay 0, bypass 1)
 mount ok
 Type is EXFAT
 Card size:  256.29 GB (GB = 1E9 bytes)
@@ -20,17 +21,17 @@ Starting write test, please wait.
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-4972.2588, 3939, 668, 821
-4947.6436, 11708, 659, 825
-5027.2837, 3913, 656, 812
-4992.1279, 7807, 658, 818
+4800.3076, 12545, 657, 851
+4861.0117, 4600, 656, 840
+4861.0117, 4606, 656, 840
+4837.4829, 6566, 656, 844
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-8630.6045, 919, 366, 473
-8630.6045, 920, 391, 474
-8630.6045, 588, 391, 474
-8630.6045, 878, 391, 474
+8645.5361, 897, 367, 473
+8660.5195, 893, 391, 473
+8660.5195, 506, 391, 472
+8645.5361, 939, 391, 473

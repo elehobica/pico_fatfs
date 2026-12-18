@@ -6,6 +6,7 @@ SPI PIO configured
 Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
 Interface mode: SPI
 SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+SCK / CLK pad: 8 mA, fast
 Active interface: SPI PIO
 Operation  clk_slow: 100.00 KHz, clk_fast: 25.00 MHz
 mount ok
@@ -20,17 +21,17 @@ Starting write test, please wait.
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-1775.8066, 4004, 2129, 2301
-1768.2661, 4022, 2141, 2311
-1777.7019, 4019, 2152, 2299
-1777.0697, 8926, 2146, 2300
+1762.6526, 4019, 2127, 2320
+1762.0310, 4014, 2153, 2321
+1766.3910, 4012, 2146, 2314
+1775.8066, 21416, 2137, 2301
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-2526.3499, 2269, 1478, 1620
-2526.3499, 2260, 1562, 1620
-2527.6277, 1658, 1562, 1620
-2526.3499, 2261, 1561, 1620
+2577.1636, 2225, 1476, 1588
+2575.8350, 2255, 1544, 1588
+2577.1636, 1645, 1544, 1588
+2575.8350, 2227, 1544, 1588

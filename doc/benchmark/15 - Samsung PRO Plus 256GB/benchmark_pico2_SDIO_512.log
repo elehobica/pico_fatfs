@@ -6,6 +6,7 @@ Interface mode: SDIO
 SDIO pins: CLK GP2, CMD GP3, DAT0-3 GP4-7, PIO0
 SDIO clk_fast: 50.00 MHz (upper limit)
 SDIO fallback to Default Speed: not allowed
+SCK / CLK pad: 4 mA, slow
 Active interface: SDIO
 Operation  clk: 50.00 MHz (High Speed, rx delay 0, bypass 1)
 mount ok
@@ -20,17 +21,17 @@ Starting write test, please wait.
 write speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-707.3684, 12515, 686, 723
-704.1803, 12443, 688, 726
-695.6561, 12520, 690, 735
-693.4369, 12508, 689, 737
+712.7128, 20330, 686, 717
+705.7708, 12975, 688, 724
+704.0811, 13078, 688, 726
+703.8829, 13054, 688, 726
 
 Starting read test, please wait.
 
 read speed and latency
 speed,max,min,avg
 KB/Sec,usec,usec,usec
-4204.9453, 184, 90, 121
-4208.4849, 533, 90, 121
-4208.4849, 135, 90, 121
-4208.4849, 135, 90, 121
+4197.8843, 199, 90, 121
+4194.3623, 555, 90, 121
+4194.3623, 136, 90, 121
+4194.3623, 136, 90, 121
