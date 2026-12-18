@@ -1,0 +1,36 @@
+=====================
+== pico_fatfs_test ==
+=====================
+Pico (rp2040)
+Interface mode: SDIO
+SDIO pins: CLK GP2, CMD GP3, DAT0-3 GP4-7, PIO0
+SDIO clk_fast: 50.00 MHz (upper limit)
+SDIO fallback to Default Speed: not allowed
+Active interface: SDIO
+Operation  clk: 41.67 MHz (High Speed, rx delay 0, bypass 1)
+mount ok
+Type is EXFAT
+Card size:  255.80 GB (GB = 1E9 bytes)
+Card ID: MID 0x03, OID SD, PNM SR256, PRV 8.6, MDT 2023/07
+
+FILE_SIZE_MB = 5
+BUF_SIZE = 512 bytes
+Starting write test, please wait.
+
+write speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+491.8040, 22165, 794, 1040
+445.0886, 9282, 813, 1149
+459.3605, 19157, 801, 1113
+361.9547, 96665, 812, 1413
+
+Starting read test, please wait.
+
+read speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+2003.0769, 313, 235, 254
+2003.8798, 320, 235, 254
+2003.8798, 343, 235, 254
+2003.8798, 315, 235, 254
