@@ -79,7 +79,7 @@
       if (n > 1) {
         const t = D.cards[i];
         const a = h("a", { href: B.cardUrl(t) }, d < 0 ? `${label} ${t.no}  ${t.name}` : `${t.no}  ${t.name} ${label}`);
-        a.addEventListener("click", e => { e.preventDefault(); state.card = t.no; update(); window.scrollTo(0, 0); });
+        a.addEventListener("click", e => { e.preventDefault(); state.card = t.no; update(); window.scrollTo(0, 0); window.benchPageView(); });
         span.append(a);
       }
     };
@@ -217,6 +217,7 @@
   loadHash();
   buildControls();
   update();
+  window.benchPageView();
   let timer = 0;
   window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(update, 100); });
 })();

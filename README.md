@@ -336,6 +336,7 @@ $ make -j4
 
 ### Graph page
 * `doc/benchmark/plot_benchmark.py` reads the logs and writes the data of the page, and `doc/benchmark/screenshot_digest.py` takes the screenshots shown above (headless Chrome or Firefox, and Pillow); `.github/workflows/pages.yml` publishes them on GitHub Pages at a push to main that changes the logs, the card pictures, the page or the README
+* The pages send page views to Google Analytics (measurement ID in `doc/benchmark/site/analytics.js`), except when opened locally (file://, localhost)
 * To view the page locally:
 ```
 python3 doc/benchmark/plot_benchmark.py --data-js doc/benchmark/site/data.js

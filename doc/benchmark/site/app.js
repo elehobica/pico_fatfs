@@ -174,6 +174,7 @@
   loadHash();
   buildControls();
   update();
+  window.benchPageView();
   let timer = 0;
   window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(update, 100); });
 })();
