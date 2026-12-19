@@ -140,3 +140,26 @@ fieldset.cards { flex: 1 1 100%; }
 .table-view th:first-child, .table-view td:first-child,
 .table-view th:nth-child(2), .table-view td:nth-child(2) { text-align: left; }
 .chart .panel-bg { fill: var(--panel-bg); }
+
+/* ---- card page ---- */
+.card-nav { display: flex; gap: 20px; font-size: 13px; margin: 0 0 6px; padding-right: 200px; }
+h2 { font-size: 16px; margin: 20px 0 4px; }
+.card-info { display: flex; gap: 24px; align-items: flex-start; margin: 8px 0 16px; }
+.card-info img { width: 160px; height: auto; border-radius: 6px; }
+.card-info dl { display: grid; grid-template-columns: max-content auto; gap: 2px 16px; margin: 0; }
+.card-info dt { color: var(--text-secondary); }
+.card-info dd { margin: 0; }
+.results table, .passes table { border-collapse: collapse; font-size: 13px; }
+.results th, .results td, .passes th, .passes td { border-bottom: 1px solid var(--grid); padding: 3px 10px; text-align: right; white-space: nowrap; }
+.results th { color: var(--text-secondary); font-weight: 600; }
+.results th.group { text-align: center; border-bottom: 1px solid var(--border); }
+.results td:nth-child(-n+4), .results tr:first-child th:nth-child(-n+4) { text-align: left; }
+.results th.sub { text-align: center; }
+.results td.med { padding-right: 4px; }
+.results td.rng { padding-left: 0; text-align: left; color: var(--text-secondary); }
+.results td span[title] { text-decoration: underline dotted; cursor: help; }
+.swatch { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px 24px; margin-top: 8px; }
+.passes th { color: var(--text-secondary); font-weight: 600; }
+.pass-head { font-weight: 600; margin-bottom: 2px; }
+.charts .chart + .chart { margin-top: 16px; }

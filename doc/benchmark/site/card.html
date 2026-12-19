@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!--
+ Copyright (c) 2026, Elehobica
+ Released under the BSD-2-Clause
+ refer to https://opensource.org/licenses/BSD-2-Clause
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pico_fatfs benchmark - card</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <nav class="card-nav">
+      <a href="index.html">All cards</a>
+      <span id="nav-prev"></span>
+      <span id="nav-next"></span>
+    </nav>
+    <div class="theme" role="group" aria-label="Color theme">
+      <button type="button" value="auto" onclick="setTheme(this.value)">Auto</button>
+      <button type="button" value="light" onclick="setTheme(this.value)">Light</button>
+      <button type="button" value="dark" onclick="setTheme(this.value)">Dark</button>
+    </div>
+    <h1 id="card-title">pico_fatfs benchmark</h1>
+  </header>
+
+  <section class="card-info" id="card-info"></section>
+
+  <section class="controls" aria-label="Filters">
+    <fieldset>
+      <legend>Metric</legend>
+      <label><input type="checkbox" name="metric" value="speed" checked> Speed</label>
+      <label><input type="checkbox" name="metric" value="latency" checked> Latency</label>
+    </fieldset>
+    <fieldset>
+      <legend>Best / Median / Worst</legend>
+      <select id="range" aria-label="Best / Median / Worst of the passes">
+        <option value="band">Band</option>
+        <option value="whisker">Whisker</option>
+        <option value="median">Median</option>
+        <option value="average">Average</option>
+        <option value="best">Best</option>
+        <option value="worst">Worst</option>
+      </select>
+    </fieldset>
+    <fieldset id="f-size"><legend>Size per access</legend></fieldset>
+    <fieldset id="f-board"><legend>Board</legend></fieldset>
+    <fieldset id="f-if"><legend>Interface</legend></fieldset>
+  </section>
+
+  <div class="legend" id="legend"></div>
+  <div class="charts" id="chart"></div>
+
+  <h2>Results</h2>
+  <p class="note">Speed in KB/s: median of the passes (min - max). Latency in us: median of the average of each pass (best - worst of all the calls).
+    Hover over the clock for the full line of the log.</p>
+  <div class="results" id="results"></div>
+
+  <details class="table-view">
+    <summary>Passes of each log</summary>
+    <div class="passes" id="passes"></div>
+  </details>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+</div>
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script src="card.js"></script>
+</body>
+</html>

@@ -24,12 +24,20 @@ SIZES = [512, 4096]
 
 
 def parse_log(path):
-    """returns {'clk': str, 'write': [[speed, max, min, avg], ...], 'read': [...]}"""
-    res = {"clk": "", "write": [], "read": []}
+    """returns {'clk': str, 'pad': str, 'card': {...}, 'write': [[speed, max, min, avg], ...], 'read': [...]}"""
+    res = {"clk": "", "pad": "", "card": {}, "write": [], "read": []}
     cur = None
     for line in path.read_text(errors="replace").splitlines():
         if line.startswith("Operation"):
             res["clk"] = re.sub(r"\s+", " ", line[len("Operation"):]).strip()
+        elif line.startswith("SCK / CLK pad:"):
+            res["pad"] = line.split(":", 1)[1].strip()
+        elif line.startswith("Card ID:"):
+            res["card"]["id"] = line.split(":", 1)[1].strip()
+        elif line.startswith("Type is "):
+            res["card"]["fs"] = line[len("Type is "):].strip()
+        elif line.startswith("Card size:"):
+            res["card"]["size"] = re.sub(r"\s+", " ", line.split(":", 1)[1]).strip()
         elif line.startswith("write speed"):
             cur = "write"
         elif line.startswith("read speed"):
@@ -39,19 +47,25 @@ def parse_log(path):
     return res
 
 
-def card_images(readme):
-    """returns {card number: file name of its picture} from the card table of the README"""
-    images = {}
+SPEC_COLS = ["vendor", "name", "capacity", "pn", "standard", "format"]
+
+
+def card_table(readme):
+    """returns {card number: {'image': file name of its picture, 'spec': {vendor, name, ...}}}
+    from the card table of the README (| # | Image | Vendor | Name | Capacity | P/N | Standard | Format |)"""
+    table = {}
     if readme and readme.exists():
         for line in readme.read_text(errors="replace").splitlines():
-            m = re.match(r'^\|\s*(?:<a [^>]*>)?(\d+)(?:</a>)?\s*\|\s*<img src="([^"]+)"', line)
+            m = re.match(r'^\|\s*(?:<a [^>]*>)?(\d+)(?:</a>)?\s*\|\s*<img src="([^"]+)"[^|]*\|(.*)\|\s*$', line)
             if m:
-                images[int(m.group(1))] = Path(m.group(2)).name
-    return images
+                cols = [c.strip() for c in m.group(3).split("|")]
+                spec = dict(zip(SPEC_COLS, cols)) if len(cols) == len(SPEC_COLS) else {}
+                table[int(m.group(1))] = {"image": Path(m.group(2)).name, "spec": spec}
+    return table
 
 
 def load(bench_dir, readme=None):
-    images = card_images(readme)
+    table = card_table(readme)
     cards = []
     for d in sorted(p for p in bench_dir.iterdir() if p.is_dir()):
         m = re.match(r"^(\d+) - (.+)$", d.name)
@@ -65,7 +79,9 @@ def load(bench_dir, readme=None):
                     if f.exists():
                         data[(board, iface, size)] = parse_log(f)
         no = int(m.group(1))
-        cards.append({"no": no, "name": m.group(2), "folder": d.name, "image": images.get(no), "data": data})
+        t = table.get(no, {})
+        cards.append({"no": no, "name": m.group(2), "folder": d.name, "image": t.get("image"), "spec": t.get("spec", {}),
+                      "data": data})
     return cards
 
 
@@ -79,7 +95,10 @@ def write_data_js(cards, out):
             "name": c["name"],
             "folder": c["folder"],
             "image": f"microsd/{c['image']}" if c["image"] else None,
-            "logs": {f"{b}_{i}_{s}": v for (b, i, s), v in c["data"].items()},
+            "spec": c["spec"],
+            # card ID, file system and size as the logs show them (from one of the logs that have them)
+            "info": next((v["card"] for _, v in sorted(c["data"].items(), reverse=True) if v["card"]), {}),
+            "logs": {f"{b}_{i}_{s}": {k: v[k] for k in ("clk", "pad", "write", "read")} for (b, i, s), v in c["data"].items()},
         } for c in cards],
     }
     out.parent.mkdir(parents=True, exist_ok=True)
