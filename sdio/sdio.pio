@@ -1,0 +1,79 @@
+;------------------------------------------------------
+; Copyright (c) 2026, Elehobica
+; Released under the BSD-2-Clause
+; refer to https://opensource.org/licenses/BSD-2-Clause
+;
+; Based on sd_card.pio of pico_sd_card in pico-extras
+;   Copyright (c) 2020 Raspberry Pi (Trading) Ltd.
+;   SPDX-License-Identifier: BSD-3-Clause
+;------------------------------------------------------
+
+; All state machines run with the same clock divider. One SD clock is 2 PIO cycles.
+; The CMD / DAT state machines sync to the clock by "wait 0 irq 7" (clock low phase)
+; and then run 2 instruction loops per bit, so that they stay in lockstep with sdio_clk.
+
+.define SDIO_IRQ 7
+
+.program sdio_clk
+.side_set 1
+.wrap_target
+    irq SDIO_IRQ            side 1
+    irq clear SDIO_IRQ      side 0
+.wrap
+
+; Shared by CMD (1 pin) and DAT (4 pins) state machines.
+; Driven by a stream of 16-bit tokens through TX FIFO (shift left, autopull 32):
+;   "jmp <state>"            go to the state
+;   "jmp inline", <instr>    execute <instr> (e.g. "out x, 16" followed by a 16-bit value)
+; Loop counters (x, y) are loaded by inline instructions before jumping to the state.
+.program sdio_cmd_dat
+public wait_high:
+    set pins, 0b1111            ; drive lines high
+    set pindirs, 0b1111
+.wrap_target
+public idle:
+    out exec, 16                ; expected to be "jmp <state>"
+
+; CMD: send y+1 bits, release the line, then receive x+1 bits of response (x = 0: no response)
+public send1:
+    wait 0 irq SDIO_IRQ
+send1_loop:
+    out pins, 1
+    jmp y-- send1_loop
+    set pindirs, 0              ; release right after the end bit
+    jmp !x idle
+public recv1:                   ; receive x+1 bits after start bit on pin 0
+    wait 1 pin 0
+public recv1_start:
+    wait 0 pin 0
+public recv1_sync:              ; delay of this instruction is patched to adjust sampling phase
+    wait 0 irq SDIO_IRQ
+recv1_loop:
+    in pins, 1
+    jmp x-- recv1_loop
+    jmp idle
+
+; DAT: send x+1 nibbles of a data block, end bit, then receive CRC status (4 bits) on DAT0
+public send4_blk:
+    wait 0 irq SDIO_IRQ
+send4_loop:
+    out pins, 4
+    jmp x-- send4_loop
+    set pins, 0b1111            ; end bit
+    set x, 3                    ; CRC status (3 bits) + end bit
+    set pindirs, 0
+    jmp recv1_start
+
+; DAT: receive x+1 nibbles after start bit on DAT0
+public recv4:
+    set pindirs, 0
+    wait 1 pin 0
+    wait 0 pin 0
+public recv4_sync:              ; delay of this instruction is patched to adjust sampling phase
+    wait 0 irq SDIO_IRQ
+recv4_loop:
+    in pins, 4
+    jmp x-- recv4_loop
+public inline:
+    out exec, 16                ; any instruction
+.wrap

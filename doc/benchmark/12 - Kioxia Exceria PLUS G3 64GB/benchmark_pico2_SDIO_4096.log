@@ -1,0 +1,37 @@
+=====================
+== pico_fatfs_test ==
+=====================
+Pico 2 (rp2350)
+Interface mode: SDIO
+SDIO pins: CLK GP2, CMD GP3, DAT0-3 GP4-7, PIO0
+SDIO clk_fast: 50.00 MHz (upper limit)
+SDIO fallback to Default Speed: not allowed
+SCK / CLK pad: 4 mA, slow
+Active interface: SDIO
+Operation  clk: 50.00 MHz (High Speed, rx delay 0, bypass 1)
+mount ok
+Type is EXFAT
+Card size:   61.87 GB (GB = 1E9 bytes)
+Card ID: MID 0x02, OID TM, PNM SG64G, PRV 0.5, MDT 2025/08
+
+FILE_SIZE_MB = 5
+BUF_SIZE = 4096 bytes
+Starting write test, please wait.
+
+write speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+1549.0143, 11375, 1770, 2632
+1588.4043, 9867, 1771, 2568
+1581.8677, 26945, 1767, 2577
+1584.3754, 9862, 1770, 2567
+
+Starting read test, please wait.
+
+read speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+8125.3984, 524, 439, 504
+8125.3984, 521, 439, 503
+8138.6318, 518, 439, 503
+8138.6318, 518, 439, 503

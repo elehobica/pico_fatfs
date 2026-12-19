@@ -1,3 +1,8 @@
 build*/
+!tests/build_spi_only/
 CLAUDE.md
 .claude/
+_docs/
+doc/benchmark/site/data.js
+doc/benchmark/site/microsd/
+__pycache__/

@@ -12,7 +12,7 @@ jobs:
   build-binaries:
     strategy:
       matrix:
-        project: [test_default, test_variation1]
+        project: [test_default, test_variation1, sdio_driver, build_spi_only]
         build: [build, build2]
         include:
           - build: build
@@ -39,6 +39,7 @@ jobs:
           identifier: ${{ matrix.board}}
           output_path: ${{ env.RELEASE_DIR }}
       - name: Upload production artifacts
+        if: ${{ matrix.project != 'build_spi_only' }}  # build check only
         uses: actions/upload-artifact@v4
         with:
           name: dist-binaries-${{ matrix.project }}-${{ matrix.board }}
@@ -54,7 +55,7 @@ jobs:
       - name: Check if Release Tag Condition Matched
         id: check
         run: |
-          if [[ ${{ github.ref_type }} == 'tag' && ${{ github.ref_name }} =~ ^fatfs-R[0-9]+.[0-9]+-[0-9]+.[0-9]+.[0-9]+$ ]]; then
+          if [[ ${{ github.ref_type }} == 'tag' && ${{ github.ref_name }} =~ ^fatfs-R[0-9]+\.[0-9]+(p[0-9]+)?-[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "matched=true" >> $GITHUB_OUTPUT
             echo "Release tag condition matched"
           else

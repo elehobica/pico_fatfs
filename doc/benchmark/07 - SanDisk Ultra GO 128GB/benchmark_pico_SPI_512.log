@@ -1,0 +1,36 @@
+=====================
+== pico_fatfs_test ==
+=====================
+Pico (rp2040)
+SPI configured
+Configured clk_slow: 100.00 KHz, clk_fast: 50.00 MHz
+Interface mode: SPI
+SPI pins: SCK GP2, MOSI GP3, MISO GP4, CS GP7
+Active interface: SPI
+Operation  clk_slow:  99.68 KHz, clk_fast: 31.25 MHz
+mount ok
+Type is EXFAT
+Card size:  127.97 GB (GB = 1E9 bytes)
+Card ID: MID 0x03, OID SD, PNM SK128, PRV 8.6, MDT 2026/04
+
+FILE_SIZE_MB = 5
+BUF_SIZE = 512 bytes
+Starting write test, please wait.
+
+write speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+437.2643, 27590, 1021, 1169
+438.7994, 17453, 1017, 1165
+437.7237, 25514, 1104, 1168
+440.8500, 3159, 1032, 1160
+
+Starting read test, please wait.
+
+read speed and latency
+speed,max,min,avg
+KB/Sec,usec,usec,usec
+1093.5433, 487, 367, 467
+1093.3042, 487, 367, 467
+1093.5433, 486, 366, 467
+1093.7826, 486, 366, 467
