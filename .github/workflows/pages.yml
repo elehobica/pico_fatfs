@@ -1,0 +1,57 @@
+#------------------------------------------------------
+# Copyright (c) 2026, Elehobica
+# Released under the BSD-2-Clause
+# refer to https://opensource.org/licenses/BSD-2-Clause
+#------------------------------------------------------
+
+# Publishes the interactive benchmark graph on GitHub Pages.
+# Needs Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+
+name: Benchmark Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'doc/benchmark/**'
+      - 'doc/microsd/**'
+      - 'README.md'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build site
+        run: |
+          mkdir -p _site
+          cp doc/benchmark/site/* _site/
+          cp -r doc/microsd _site/
+          python3 doc/benchmark/plot_benchmark.py --bench-dir doc/benchmark --data-js _site/data.js
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

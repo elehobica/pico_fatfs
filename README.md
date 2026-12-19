@@ -318,10 +318,23 @@ $ make -j4
 * Download "*.uf2" on RPI-RP2 or RP2350 drive
 
 ## Benchmark
+* Interactive graph of all the results: https://elehobica.github.io/pico_fatfs/ (select the operation, speed or latency, access size, board, interface and cards)
+
 ### Condition
 * Board: Raspberry Pi Pico / Pico 2
-* Inrerface function: SPI / SPI PIO
-* SPI clock frequency: clk_fast = 50 MHz (See logs for actual operating frequency)
+* Interface function: SPI / SPI PIO / SDIO
+* Clock frequency: clk_fast = 50 MHz for SPI, SPI PIO and SDIO (See logs for actual operating frequency)
+* Writing and reading a 5 MB file by `f_write()` / `f_read()` of 512 or 4096 bytes each, 4 passes
+* The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
+
+### Graph page
+* `doc/benchmark/plot_benchmark.py` reads the logs and writes the data of the page; `.github/workflows/pages.yml` publishes it on GitHub Pages at a push to main that changes the logs, the card pictures, the page or the README
+* To view the page locally:
+```
+python3 doc/benchmark/plot_benchmark.py --data-js doc/benchmark/site/data.js
+cp -r doc/microsd doc/benchmark/site/
+python3 -m http.server 8000 -d doc/benchmark/site
+```
 
 ### SD cards (microsd)
 * Click the number for the logs in detail
