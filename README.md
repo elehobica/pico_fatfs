@@ -332,7 +332,7 @@ $ make -j4
 * Wiring: [AUTO Circuit Diagram](#auto-circuit-diagram) for all the interface functions, so that SCK of SPI also goes through 22 ohm. On Pico 2, the tests drive SCK with 8 mA and fast slew rate for SPI and SPI PIO (4 mA and slow slew rate for SDIO)
 * Clock frequency: clk_fast = 50 MHz for SPI, SPI PIO and SDIO (See logs for actual operating frequency)
 * Writing and reading a 5 MB file by `f_write()` / `f_read()` of 512 or 4096 bytes each, 4 passes
-* The power of the card is turned off between the tests by the [Card Power Switch](tests/test_default/README.md#card-power-switch) for all the cards. Otherwise some cards (e.g. Samsung PRO Plus) show unrealistically high write performance from the second test due to internal cache
+* The power of the card is turned off by the [Card Power Switch](tests/test_default/README.md#card-power-switch) only between the tests of different conditions (board, interface and size), and kept on during the 4 passes of a test. Some cards are much slower in the first pass than in the later ones, and the results show it as it is
 * The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
 
 ### Graph page
