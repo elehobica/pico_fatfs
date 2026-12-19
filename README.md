@@ -1,4 +1,4 @@
-# FatFs library for Raspberry Pi Pico / Pico 2
+# FatFs library for Raspberry Pi Pico / Pico 2 with SPI and SDIO
 ![Scene](doc/Pico_FatFs_Test_Scene.jpg)
 
 [![Build](https://github.com/elehobica/pico_fatfs/actions/workflows/build-binaries.yml/badge.svg)](https://github.com/elehobica/pico_fatfs/actions/workflows/build-binaries.yml)
@@ -368,6 +368,10 @@ python3 -m http.server 8000 -d doc/benchmark/site
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=17">17</a> | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=17"><img src="doc/microsd/sandisk_extreme_128g.jpg" width="60" /></a> | SanDisk | Extreme | 128GB | SDSQXAA-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=18">18</a> | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=18"><img src="doc/microsd/sandisk_extreme_go_128g.png" width="60" /></a> | SanDisk | Extreme GO | 128GB | SDSQXGN-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=19">19</a> | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=19"><img src="doc/microsd/sandisk_extreme_pro_256g.jpg" width="60" /></a> | SanDisk | Extreme PRO | 256GB | SDSQXCD-256G-GN6MA | microSDXC UHS-I A2 U3 V30 | exFAT |
+
+## Application Examples
+* [RPi_Pico_WAV_Player](https://github.com/elehobica/RPi_Pico_WAV_Player)
+* [pico_spdif_recorder](https://github.com/elehobica/pico_spdif_recorder)
 
 ## License
 * BSD-2-Clause, except for the following parts. See [LICENSE](LICENSE).
