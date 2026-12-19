@@ -363,28 +363,6 @@ python3 -m http.server 8000 -d doc/benchmark/site
 
 * For Samsung PRO Plus, benchmark tests are measured every time after power cycle, otherwise the write performance becomes illegally high due to internal cache? in case of same contents writing.
 
-### Write performance
-* The speed in KB/s (1 KB = 1000 bytes) for the case of writing total 5MB file divided by 512 byte accesses.
-
-<img src="doc/benchmark/write_performance.png" width="800" /> 
-
-### Write latency
-* The maximum / minimum / average latency in microseconds to get the response from single `f_write()` for 512 bytes.
-* The latency of the first time call of `f_write()` is excluded to ignore the time required for the initialization.
-
-<img src="doc/benchmark/write_latency.png" width="840" /> 
-
-### Read performance
-* The speed in KB/s (1 KB = 1000 bytes) for the case of reading total 5MB file divided by 512 byte accesses.
-
-<img src="doc/benchmark/read_performance.png" width="800" /> 
-
-### Read latency
-* The maximum / minimum / average latency in microseconds to get the response from single `f_read()` for 512 bytes.
-* The latency of the first time call of `f_read()` is excluded to ignore the time required for the initialization.
-
-<img src="doc/benchmark/read_latency.png" width="840" /> 
-
 ## License
 * BSD-2-Clause, except for the following parts. See [LICENSE](LICENSE).
 * `sdio/sdio.pio` and `sdio/sdio_card.c` are based on [pico-extras](https://github.com/raspberrypi/pico-extras), and `spi/pio_spi.c`, `spi/pio_spi.h` and `spi/spi.pio` are from Raspberry Pi (BSD-3-Clause).
