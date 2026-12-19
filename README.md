@@ -11,6 +11,7 @@ This library supports:
   * SPI function applied for compliant pin assignment with native SPI interface of Raspberry Pi Pico series
   * Otherwise, SPI PIO function applied for more flexible pin assignment
 * SDIO (4-bit SD bus by PIO + DMA) as an option, with fallback to SPI if needed
+  * Up to High Speed (50 MHz). Pico / Pico 2 support 3.3V I/O only, while UHS-I and later bus modes of SDIO require 1.8V I/O, so they are not supported. UHS-I cards work in High Speed
 * SD, SDHC, SDXC card types
 * FAT16, FAT32, exFAT format types
 * Test projects for write / read speed [benchmark](#benchmark)
@@ -162,7 +163,7 @@ Select SDIO by `pico_fatfs_set_interface()`. Configure PIO, pin assignment and o
 ```
 
 #### SDIO clock
-* High Speed (up to 50 MHz) is used if the card supports it and `high_speed` is `true`, otherwise Default Speed (up to 25 MHz). UHS-I modes are not available because they need 1.8V signals.
+* High Speed (up to 50 MHz) is used if the card supports it and `high_speed` is `true`, otherwise Default Speed (up to 25 MHz). Pico / Pico 2 support 3.3V I/O only, while UHS-I and later bus modes of SDIO require 1.8V I/O, so they are not supported.
   * For rp2040 (125 MHz), 41.67 MHz for High Speed and 25 MHz for Default Speed
   * For rp2350 (150 MHz), 50 MHz for High Speed and 25 MHz for Default Speed
 * Timing to receive data is calibrated at `f_mount()`. If it fails at High Speed, Default Speed is used. `pico_fatfs_set_sdio_fallback_enabled(false)` disables this fallback, so that `f_mount()` fails instead (e.g. for a benchmark at the intended clock).

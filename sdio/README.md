@@ -14,7 +14,7 @@ See [README.md](../README.md) for the usage from FatFs. This document describes 
 * One card, 4-bit bus only, SDSC (Ver 1.x / 2.0), SDHC and SDXC
 * Multiple block read and write (blocking). Data buffers must be aligned to 4 bytes
 * CRC check of command responses, read data (CRC16 of each DAT line) and write CRC status
-* Default Speed (up to 25 MHz) and High Speed (up to 50 MHz), limited lower by `clk_fast` of the configuration
+* Default Speed (up to 25 MHz) and High Speed (up to 50 MHz), limited lower by `clk_fast` of the configuration. Pico / Pico 2 support 3.3V I/O only, while UHS-I and later bus modes of SDIO require 1.8V I/O, so they are not supported
 
 ## Clock
 * One SD clock is 2 PIO cycles. The clock divider is the smallest multiple of 0.5 which does not exceed the maximum clock
