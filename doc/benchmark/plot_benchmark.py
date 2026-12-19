@@ -56,7 +56,7 @@ def card_table(readme):
     table = {}
     if readme and readme.exists():
         for line in readme.read_text(errors="replace").splitlines():
-            m = re.match(r'^\|\s*(?:<a [^>]*>)?(\d+)(?:</a>)?\s*\|\s*<img src="([^"]+)"[^|]*\|(.*)\|\s*$', line)
+            m = re.match(r'^\|\s*(?:<a [^>]*>)?(\d+)(?:</a>)?\s*\|\s*(?:<a [^>]*>)?<img src="([^"]+)"[^|]*\|(.*)\|\s*$', line)
             if m:
                 cols = [c.strip() for c in m.group(3).split("|")]
                 spec = dict(zip(SPEC_COLS, cols)) if len(cols) == len(SPEC_COLS) else {}
