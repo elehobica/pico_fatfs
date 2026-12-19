@@ -324,6 +324,7 @@ $ make -j4
 ### Condition
 * Board: Raspberry Pi Pico / Pico 2
 * Interface function: SPI / SPI PIO / SDIO
+* Wiring: [AUTO Circuit Diagram](#auto-circuit-diagram) for all the interface functions, so that SCK of SPI also goes through 22 ohm. On Pico 2, the tests drive SCK with 8 mA and fast slew rate for SPI and SPI PIO (4 mA and slow slew rate for SDIO)
 * Clock frequency: clk_fast = 50 MHz for SPI, SPI PIO and SDIO (See logs for actual operating frequency)
 * Writing and reading a 5 MB file by `f_write()` / `f_read()` of 512 or 4096 bytes each, 4 passes
 * The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
