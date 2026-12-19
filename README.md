@@ -335,16 +335,6 @@ $ make -j4
 * The power of the card is turned off by the [Card Power Switch](tests/test_default/README.md#card-power-switch) only between the tests of different conditions (board, interface and size), and kept on during the 4 passes of a test. Some cards are much slower in the first pass than in the later ones, and the results show it as it is
 * The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
 
-### Graph page
-* `doc/benchmark/plot_benchmark.py` reads the logs and writes the data of the page, and `doc/benchmark/screenshot_digest.py` takes the screenshots shown above (headless Chrome or Firefox, and Pillow); `.github/workflows/pages.yml` publishes them on GitHub Pages at a push to main that changes the logs, the card pictures, the page or the README
-* The pages send page views to Google Analytics (measurement ID in `doc/benchmark/site/analytics.js`), except when opened locally (file://, localhost)
-* To view the page locally:
-```
-python3 doc/benchmark/plot_benchmark.py --data-js doc/benchmark/site/data.js
-cp -r doc/microsd doc/benchmark/site/
-python3 -m http.server 8000 -d doc/benchmark/site
-```
-
 ### SD cards (microsd)
 * Click the number or the image for the page of the card (results and logs in detail)
 
