@@ -99,7 +99,7 @@ Configure function, clock and pin assignment by `pico_fatfs_set_spi_config()` wi
 * For SPI function, the actual SPI clock frequency is set to clk_peri / 2N, which is determined by spi_set_baudrate() in ['pico-sdk/src/rp2_common/hardware_spi/spi.c'](https://github.com/raspberrypi/pico-sdk/blob/2062372d203b372849d573f252cf7c6dc2800c0a/src/rp2_common/hardware_spi/spi.c#L41).
   * For rp2040, 125 MHz / 4 is applied. SCK frequency is 31.25 MHz.
   * For rp2350, 150 MHz / 4 is applied. SCK frequency is 37.50 MHz.
-* For SPI PIO funciton, the maximum SCK frequency is limited up to the system frequency divided by 6.
+* For SPI PIO function, the maximum SCK frequency is limited up to the system frequency divided by 6.
   * For rp2040, SCK freq <= 125 MHz / 6 is applied. SCK frequency is 20.83 MHz.
   * For rp2350, SCK freq <= 150 MHz / 6 is applied. SCK frequency is 25.00 MHz.
 * The actual operating SCK frequency is available by `pico_fatfs_get_clk_fast_freq()` after `f_mount()`.
@@ -296,7 +296,7 @@ $ ../build_docker.sh pico2     # build only Pico 2  -> build2/pico_fatfs_xxxx.uf
 ### Windows
 * Build is confirmed in Developer Command Prompt for VS 2022 and Visual Studio Code on Windows environment
 * Confirmed with cmake-3.27.2-windows-x86_64 and gcc-arm-none-eabi-10.3-2021.10-win32
-* Lanuch "Developer Command Prompt for VS 2022"
+* Launch "Developer Command Prompt for VS 2022"
 ```
 > cd pico_fatfs\tests\xxxx
 > mkdir build && cd build
@@ -327,6 +327,7 @@ $ make -j4
 * Wiring: [AUTO Circuit Diagram](#auto-circuit-diagram) for all the interface functions, so that SCK of SPI also goes through 22 ohm. On Pico 2, the tests drive SCK with 8 mA and fast slew rate for SPI and SPI PIO (4 mA and slow slew rate for SDIO)
 * Clock frequency: clk_fast = 50 MHz for SPI, SPI PIO and SDIO (See logs for actual operating frequency)
 * Writing and reading a 5 MB file by `f_write()` / `f_read()` of 512 or 4096 bytes each, 4 passes
+* The power of the card is turned off between the tests by the [Card Power Switch](tests/test_default/README.md#card-power-switch) for all the cards. Otherwise some cards (e.g. Samsung PRO Plus) show unrealistically high write performance from the second test due to internal cache
 * The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
 
 ### Graph page
@@ -362,8 +363,6 @@ python3 -m http.server 8000 -d doc/benchmark/site
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=17">17</a> | <img src="doc/microsd/sandisk_extreme_128g.jpg" width="60" /> | SanDisk | Extreme | 128GB | SDSQXAA-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=18">18</a> | <img src="doc/microsd/sandisk_extreme_go_128g.png" width="60" /> | SanDisk | Extreme GO | 128GB | SDSQXGN-128G-GN6MN | microSDXC UHS-I A2 U3 V30 | exFAT |
 | <a href="https://elehobica.github.io/pico_fatfs/card.html#card=19">19</a> | <img src="doc/microsd/sandisk_extreme_pro_256g.jpg" width="60" /> | SanDisk | Extreme PRO | 256GB | SDSQXCD-256G-GN6MA | microSDXC UHS-I A2 U3 V30 | exFAT |
-
-* For Samsung PRO Plus, benchmark tests are measured every time after power cycle, otherwise the write performance becomes illegally high due to internal cache? in case of same contents writing.
 
 ## License
 * BSD-2-Clause, except for the following parts. See [LICENSE](LICENSE).

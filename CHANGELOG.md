@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * SPI PIO claims its state machine and loads its program only once. `f_mount()` fails if they are not available
 * SPI PIO sets GPIO base of PIO for GP32 and above (rp2350B, not tested)
 * `pico_fatfs_reboot_spi()` does nothing and returns 0 if SPI is not initialized
+* Update the benchmark test logs: SPI, SPI PIO and SDIO with 512 and 4096 bytes on Pico and Pico 2, 19 cards (previously 11). The static graphs in the README are replaced by the graph page
 ### Fixed
 * The tests initialize UART only once, which fixes the broken output from the second test on
 

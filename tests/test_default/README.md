@@ -22,7 +22,7 @@ Test and benchmark by SPI, SPI PIO, SDIO and AUTO, selected at the prompt
 | 36 | 3V3(OUT) | 3.3V | 3.3V | VDD (4) (via power switch if used) |
 
 * Any other GND pin of Pico / Pico 2 can be used instead of pin 3.
-* CLK is connected through a series (damping) resistor of 22 ohm placed near GP2, for both Pico and Pico 2 (not shown in the diagram, see [SDIO Pin Assignment](../../README.md#sdio-pin-assignment)).
+* CLK is connected through a series (damping) resistor of 22 ohm placed near GP2, for both Pico and Pico 2 (see [SDIO Pin Assignment](../../README.md#sdio-pin-assignment)).
 * On Pico 2, the test drives SCK with 8 mA and fast slew rate for SPI and SPI PIO, as some cards failed to read at 37.5 MHz through 22 ohm with the defaults (4 mA, slow). It sets the defaults back for SDIO and AUTO, as SDIO needs them on CLK. The setting is shown in the log. The library does not change the pad.
 * For a board wired for SPI only ([SPI Pin Assignment](../../README.md#spi-pin-assignment)), CS is GP5. Type `c` to switch CS to GP5 before starting SPI or SPI PIO. Do not select SDIO or AUTO on such a board: GP5 - GP7 are driven as outputs.
 * For other boards, modify the configuration in `main.cpp`.
