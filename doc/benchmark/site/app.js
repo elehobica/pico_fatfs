@@ -19,7 +19,7 @@
     cards: new Set(D.cards.map(c => c.no)),
     range: "band",  // what the bar shows: band / whisker (median with min - max), median, average, best or worst
     // order of the cards: by card number, or by the performance (average of the bars shown for each card)
-    sort: "number",
+    sort: "asc",
   };
   const SORTS = ["number", "asc", "desc"];
 
