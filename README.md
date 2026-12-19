@@ -3,6 +3,39 @@
 
 [![Build](https://github.com/elehobica/pico_fatfs/actions/workflows/build-binaries.yml/badge.svg)](https://github.com/elehobica/pico_fatfs/actions/workflows/build-binaries.yml)
 
+## Contents
+* [Overview](#overview)
+* [Supported Board](#supported-board)
+* [Interface Selection](#interface-selection)
+  * [Wiring Note](#wiring-note)
+* [SPI](#spi)
+  * [SPI Circuit Diagram](#spi-circuit-diagram)
+  * [SPI Pin Assignment](#spi-pin-assignment)
+  * [SPI Configuration](#spi-configuration)
+* [SDIO](#sdio)
+  * [SDIO Circuit Diagram](#sdio-circuit-diagram)
+  * [SDIO Pin Assignment](#sdio-pin-assignment)
+  * [SDIO Configuration](#sdio-configuration)
+  * [SDIO Resources](#sdio-resources)
+* [SPI and SDIO (AUTO)](#spi-and-sdio-auto)
+  * [AUTO Circuit Diagram](#auto-circuit-diagram)
+  * [AUTO Pin Assignment](#auto-pin-assignment)
+  * [AUTO Usage](#auto-usage)
+  * [AUTO Conditions](#auto-conditions)
+* [Serial (CP2102 module)](#serial-cp2102-module)
+* [FatFs Customization](#fatfs-customization)
+  * [Override functions](#override-functions)
+  * [Use your own FatFs](#use-your-own-fatfs)
+* [How to build with docker image](#how-to-build-with-docker-image)
+* [How to build in local](#how-to-build-in-local)
+  * [Windows](#windows)
+  * [Linux](#linux)
+* [Benchmark](#benchmark)
+  * [Condition](#condition)
+  * [Graph page](#graph-page)
+  * [SD cards (microsd)](#sd-cards-microsd)
+* [License](#license)
+
 ## Overview
 FatFs library on Raspberry Pi Pico / Pico 2.
 This library supports:
