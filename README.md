@@ -13,7 +13,7 @@ This library supports:
 * SDIO (4-bit SD bus by PIO + DMA) as an option, with fallback to SPI if needed
 * SD, SDHC, SDXC card types
 * FAT16, FAT32, exFAT format types
-* Test projects for write / read speed benchmark
+* Test projects for write / read speed [benchmark](#benchmark)
 
 ## Supported Board
 * Raspberry Pi Pico / Pico W
@@ -319,6 +319,10 @@ $ make -j4
 
 ## Benchmark
 * Interactive graph of all the results: https://elehobica.github.io/pico_fatfs/ (select the operation, speed or latency, access size, board, interface and cards)
+* Write and read speed of 4096 bytes per call on Pico (click for the graph page):
+
+<a href="https://elehobica.github.io/pico_fatfs/#op=write&metric=speed&size=4096&board=pico&if=SPI,SPI_PIO,SDIO"><img src="https://elehobica.github.io/pico_fatfs/digest_write.png" width="400" /></a> <a href="https://elehobica.github.io/pico_fatfs/#op=read&metric=speed&size=4096&board=pico&if=SPI,SPI_PIO,SDIO"><img src="https://elehobica.github.io/pico_fatfs/digest_read.png" width="400" /></a>
+
 * Click a card in the graph for its own page: card information, results of each board, interface and size, and the passes of each log
 
 ### Condition
@@ -331,7 +335,7 @@ $ make -j4
 * The speed in KB/s (1 KB = 1000 bytes) of each pass, and the latency in microseconds of a single call (the first call is excluded to ignore the time required for the initialization)
 
 ### Graph page
-* `doc/benchmark/plot_benchmark.py` reads the logs and writes the data of the page; `.github/workflows/pages.yml` publishes it on GitHub Pages at a push to main that changes the logs, the card pictures, the page or the README
+* `doc/benchmark/plot_benchmark.py` reads the logs and writes the data of the page, and `doc/benchmark/screenshot_digest.py` takes the screenshots shown above (headless Chrome or Firefox, and Pillow); `.github/workflows/pages.yml` publishes them on GitHub Pages at a push to main that changes the logs, the card pictures, the page or the README
 * To view the page locally:
 ```
 python3 doc/benchmark/plot_benchmark.py --data-js doc/benchmark/site/data.js

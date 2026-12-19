@@ -163,3 +163,6 @@ h2 { font-size: 16px; margin: 20px 0 4px; }
 .passes th { color: var(--text-secondary); font-weight: 600; }
 .pass-head { font-weight: 600; margin-bottom: 2px; }
 .charts .chart + .chart { margin-top: 16px; }
+
+/* ---- digest view (index.html#digest=true&...): for the screenshots in the README ---- */
+.digest .note, .digest .controls, .digest .theme, .digest .table-view { display: none; }

@@ -6,3 +6,4 @@ _docs/
 doc/benchmark/site/data.js
 doc/benchmark/site/microsd/
 __pycache__/
+doc/benchmark/site/digest_*.png

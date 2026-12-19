@@ -169,6 +169,8 @@
     renderTable(ser, cards, sizes);
   }
 
+  // digest view for the screenshots in the README: only the title, the legend and the chart
+  if (new URLSearchParams(location.hash.slice(1)).get("digest") === "true") document.body.classList.add("digest");
   loadHash();
   buildControls();
   update();

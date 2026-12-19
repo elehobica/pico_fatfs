@@ -34,12 +34,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Build site
         run: |
           mkdir -p _site
           cp doc/benchmark/site/* _site/
           cp -r doc/microsd _site/
           python3 doc/benchmark/plot_benchmark.py --bench-dir doc/benchmark --data-js _site/data.js
+      - name: Take screenshots for README
+        run: |
+          python3 -m pip install pillow
+          python3 doc/benchmark/screenshot_digest.py --site _site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

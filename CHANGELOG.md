@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 * Add tests/sdio_driver and tests/build_spi_only (build check without SDIO)
 * Add `MMC_GET_CID` to `disk_ioctl()` of SPI and SDIO, and show the card ID (manufacturer, product name, revision and date) in the logs of the tests
 * Add `pico_fatfs_set_sdio_fallback_enabled()` to make `f_mount()` fail instead of falling back to Default Speed when High Speed fails. The tests do not allow the fallback unless switched by `F`
-* Add the interactive benchmark graph on GitHub Pages, with a page for each card, generated from the logs by `doc/benchmark/plot_benchmark.py`
+* Add the interactive benchmark graph on GitHub Pages, with a page for each card and screenshots of it in the README, generated from the logs by `doc/benchmark/plot_benchmark.py`
 ### Changed
 * Update FatFs from R0.15 to R0.16 with patch 2 (fixes CVE-2026-6682 and others) and the new `ffunicode.c` (smaller code for code page 932)
 * tests/test_default and tests/test_variation1 support SPI, SPI PIO, SDIO and AUTO, selected at the prompt. The default CS for SPI of test_default is changed from GP5 to GP7 (switched by `c`). Upper limit of SD clock is switched by `s`
