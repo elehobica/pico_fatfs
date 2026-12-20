@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+
+## [fatfs-R0.16p2-1.0.0] - 2026-12-20
 ### Added
 * Add SDIO (4-bit SD bus by PIO + DMA) as optional CMake target `pico_fatfs_sdio`. CLK is connected through 22 ohm (see README)
 * Add interface modes SPI / SDIO / AUTO (SDIO, then SPI if it fails) by `pico_fatfs_set_interface()`, and `pico_fatfs_get_active_interface()`
