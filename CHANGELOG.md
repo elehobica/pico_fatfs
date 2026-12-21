@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+* Add `pico_fatfs_set_spi_pad()` and `pico_fatfs_set_sdio_pad()` to set drive strength, slew rate and Schmitt trigger of each signal before each initialization of SPI / SDIO, so that AUTO also switches them. The pads are not changed unless they are set
+### Changed
+* On Pico 2, the tests set SCK / CLK by these functions, so that AUTO also drives SCK with 8 mA and fast slew rate after switching to SPI
 
 ## [fatfs-R0.16p2-1.0.0] - 2026-12-20
 ### Added

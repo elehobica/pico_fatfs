@@ -510,15 +510,17 @@ static int _benchmark(const pico_fatfs_spi_config_t& config, const void* sdio_co
 #endif
 #if PICO_RP2350
     // rp2350: SCK with 8 mA and fast slew rate for SPI and SPI PIO, as some cards failed to read at 37.5 MHz with 22 ohm on SCK,
-    // and the defaults (4 mA, slow) for SDIO and AUTO, as SDIO needs them on CLK (the drivers do not change the pad)
+    // and CLK with the defaults (4 mA, slow) for SDIO, as SDIO needs them. The library sets them before each initialization,
+    // so that AUTO also uses the ones for SPI after switching from SDIO
+    static const pico_fatfs_pad_t spi_sck_pad = {GPIO_DRIVE_STRENGTH_8MA, GPIO_SLEW_RATE_FAST, true};
+    pico_fatfs_set_spi_pad(PICO_FATFS_SPI_SCK, &spi_sck_pad);
 #if PICO_FATFS_SDIO
-    const bool sck_strong = mode == PICO_FATFS_IF_SPI;
+    static const pico_fatfs_pad_t sdio_clk_pad = {GPIO_DRIVE_STRENGTH_4MA, GPIO_SLEW_RATE_SLOW, true};
+    pico_fatfs_set_sdio_pad(PICO_FATFS_SDIO_CLK, &sdio_clk_pad);
+    ss << "SCK / CLK pad: SPI 8 mA, fast / SDIO 4 mA, slow" << endl;
 #else
-    const bool sck_strong = true;
+    ss << "SCK pad: 8 mA, fast" << endl;
 #endif
-    gpio_set_drive_strength(_config.pin_sck, sck_strong ? GPIO_DRIVE_STRENGTH_8MA : GPIO_DRIVE_STRENGTH_4MA);
-    gpio_set_slew_rate(_config.pin_sck, sck_strong ? GPIO_SLEW_RATE_FAST : GPIO_SLEW_RATE_SLOW);
-    ss << "SCK / CLK pad: " << (sck_strong ? "8 mA, fast" : "4 mA, slow") << endl;
 #endif
     flush_stream(ss);
 

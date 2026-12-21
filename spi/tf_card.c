@@ -22,6 +22,9 @@ static pico_fatfs_spi_config_t _config_req;  // as given to pico_fatfs_set_spi_c
 static bool _config_req_set = false;
 static pico_fatfs_spi_config_t _config_active;  // configuration of the initialized SPI (valid if _spi_hw_ready)
 static bool _spi_hw_ready = false;  // SPI peripheral or SPI PIO initialized
+/* pads set by pico_fatfs_set_spi_pad() (not changed by the library unless set) */
+static pico_fatfs_pad_t _pad[PICO_FATFS_SPI_SIGNAL_NUM];
+static bool _pad_set[PICO_FATFS_SPI_SIGNAL_NUM] = {false};
 
 /*--------------------------------------------------------------------------
 
@@ -291,12 +294,10 @@ static bool pico_fatfs_init_spi(void)
 
     /* GPIO pin configuration */
     /* pull up of MISO is MUST (internal pull up or 10Kohm external pull up is recommended) */
-    /* Set drive strength and slew rate if needed to meet wire condition */
+    /* drive strength, slew rate and Schmitt trigger to meet the wire condition: given by pico_fatfs_set_spi_pad() */
 
     gpio_init(_config.pin_sck);
     gpio_disable_pulls(_config.pin_sck);
-    //gpio_set_drive_strength(_config.pin_sck, PADS_BANK0_GPIO0_DRIVE_VALUE_4MA); // 2mA, 4mA (default), 8mA, 12mA
-    //gpio_set_slew_rate(_config.pin_sck, 0); // 0: SLOW (default), 1: FAST
 
     gpio_init(_config.pin_miso);
     if (_config.pullup) {
@@ -304,7 +305,6 @@ static bool pico_fatfs_init_spi(void)
     } else {
         gpio_disable_pulls(_config.pin_miso);
     }
-    //gpio_set_schmitt(_config.pin_miso, 1); // 0: Off, 1: On (default)
 
     gpio_init(_config.pin_mosi);
     if (_config.pullup) {
@@ -312,13 +312,19 @@ static bool pico_fatfs_init_spi(void)
     } else {
         gpio_disable_pulls(_config.pin_mosi);
     }
-    //gpio_set_drive_strength(_config.pin_mosi, PADS_BANK0_GPIO0_DRIVE_VALUE_4MA); // 2mA, 4mA (default), 8mA, 12mA
-    //gpio_set_slew_rate(_config.pin_mosi, 0); // 0: SLOW (default), 1: FAST
 
     gpio_init(_config.pin_cs);
     gpio_disable_pulls(_config.pin_cs);
-    //gpio_set_drive_strength(_config.pin_cs, PADS_BANK0_GPIO0_DRIVE_VALUE_4MA); // 2mA, 4mA (default), 8mA, 12mA
-    //gpio_set_slew_rate(_config.pin_cs, 0); // 0: SLOW (default), 1: FAST
+
+    /* pads given by the application (e.g. other than the ones SDIO needs on the same pins in AUTO) */
+    const uint pins[PICO_FATFS_SPI_SIGNAL_NUM] = {_config.pin_sck, _config.pin_mosi, _config.pin_miso, _config.pin_cs};
+    for (int i = 0; i < PICO_FATFS_SPI_SIGNAL_NUM; i++) {
+        if (_pad_set[i]) {
+            gpio_set_drive_strength(pins[i], _pad[i].drive);
+            gpio_set_slew_rate(pins[i], _pad[i].slew);
+            gpio_set_input_hysteresis_enabled(pins[i], _pad[i].schmitt);
+        }
+    }
 
     // Jump to PIO SPI if spi_inst is NULL
     if (_config.spi_inst == NULL) {
@@ -815,6 +821,14 @@ DRESULT spi_disk_ioctl (
     deselect();
 
     return res;
+}
+
+bool pico_fatfs_set_spi_pad(pico_fatfs_spi_signal_t signal, const pico_fatfs_pad_t* pad)
+{
+    if ((uint)signal >= PICO_FATFS_SPI_SIGNAL_NUM) return false;
+    _pad_set[signal] = (pad != NULL);
+    if (pad != NULL) _pad[signal] = *pad;
+    return true;
 }
 
 bool pico_fatfs_set_spi_config(const pico_fatfs_spi_config_t* config)

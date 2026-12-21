@@ -35,6 +35,9 @@ static DSTATUS _stat = STA_NOINIT;
 // application) initializes and calibrates the card again instead of keeping the current state
 static bool _reinit = false;
 static bool _fallback_enabled = true;  // fallback to Default Speed if the calibration fails at High Speed
+// pads set by pico_fatfs_set_sdio_pad() (not changed by the library unless set)
+static pico_fatfs_pad_t _pad[PICO_FATFS_SDIO_SIGNAL_NUM];
+static bool _pad_set[PICO_FATFS_SDIO_SIGNAL_NUM] = {false};
 static bool _configured = false;  // pico_fatfs_set_sdio_config() or pico_fatfs_load_auto_default() called
 // FatFs passes the user buffer directly for whole sectors, which is not aligned to 4 bytes if the
 // buffer address and the file position differ in alignment (e.g. 6 bytes per frame of 24-bit stereo).
@@ -120,6 +123,21 @@ bool pico_fatfs_get_sdio_fallback_enabled(void)
     return _fallback_enabled;
 }
 
+bool pico_fatfs_set_sdio_pad(pico_fatfs_sdio_signal_t signal, const pico_fatfs_pad_t* pad)
+{
+    if ((uint)signal >= PICO_FATFS_SDIO_SIGNAL_NUM) return false;
+    _pad_set[signal] = (pad != NULL);
+    if (pad != NULL) _pad[signal] = *pad;
+    return true;
+}
+
+static void _set_pad(uint pin, const pico_fatfs_pad_t* pad)
+{
+    gpio_set_drive_strength(pin, pad->drive);
+    gpio_set_slew_rate(pin, pad->slew);
+    gpio_set_input_hysteresis_enabled(pin, pad->schmitt);
+}
+
 /*-----------------------------------------------------------------------*/
 /* Internal functions for diskio_dispatch.c                              */
 /*-----------------------------------------------------------------------*/
@@ -138,6 +156,15 @@ void sdio_disk_deinit(void)
 
 static bool _init_and_calibrate(void)
 {
+    // pads given by the application, before the clock starts
+    // (also after SPI in AUTO, which may have set other ones to the same pins)
+    sdio_card_config_t c;
+    sdio_get_config(&c);
+    if (_pad_set[PICO_FATFS_SDIO_CLK]) _set_pad(c.pin_clk, &_pad[PICO_FATFS_SDIO_CLK]);
+    if (_pad_set[PICO_FATFS_SDIO_CMD]) _set_pad(c.pin_cmd, &_pad[PICO_FATFS_SDIO_CMD]);
+    if (_pad_set[PICO_FATFS_SDIO_DAT]) {
+        for (uint i = 0; i < 4; i++) _set_pad(c.pin_dat0 + i, &_pad[PICO_FATFS_SDIO_DAT]);
+    }
     return sdio_init() == SDIO_OK && sdio_calibrate_rx_timing(_stage, PICO_FATFS_SDIO_STAGE_BLOCKS) == SDIO_OK;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hardware/clocks.h"
+#include "hardware/gpio.h"
 #include "hardware/pio.h"
 #include "hardware/spi.h"
 
@@ -49,6 +50,32 @@
 
 #define SDIO_DEFAULT_PIO (pio0)  // shared with SPI PIO (never used at the same time)
 #define SDIO_CLK_FAST_DEFAULT (50 * MHZ)  // no limit: up to 50 MHz by High Speed, 25 MHz by Default Speed
+#endif
+
+// pad of a pin: drive strength, slew rate and Schmitt trigger (pulls are set by the configuration of SPI / SDIO)
+typedef struct _pico_fatfs_pad_t {
+    enum gpio_drive_strength drive;    // GPIO_DRIVE_STRENGTH_2MA, _4MA (default of the SDK), _8MA or _12MA
+    enum gpio_slew_rate      slew;     // GPIO_SLEW_RATE_SLOW (default of the SDK) or GPIO_SLEW_RATE_FAST
+    bool                     schmitt;  // Schmitt trigger of the input (default of the SDK: true)
+} pico_fatfs_pad_t;
+
+// signals of SPI for pico_fatfs_set_spi_pad()
+typedef enum {
+    PICO_FATFS_SPI_SCK = 0,
+    PICO_FATFS_SPI_MOSI,
+    PICO_FATFS_SPI_MISO,
+    PICO_FATFS_SPI_CS,
+    PICO_FATFS_SPI_SIGNAL_NUM
+} pico_fatfs_spi_signal_t;
+
+#if PICO_FATFS_SDIO
+// signals of SDIO for pico_fatfs_set_sdio_pad()
+typedef enum {
+    PICO_FATFS_SDIO_CLK = 0,
+    PICO_FATFS_SDIO_CMD,
+    PICO_FATFS_SDIO_DAT,  // DAT0 to DAT3 together
+    PICO_FATFS_SDIO_SIGNAL_NUM
+} pico_fatfs_sdio_signal_t;
 #endif
 
 typedef struct _pico_fatfs_spi_config_t {
@@ -158,6 +185,19 @@ uint pico_fatfs_get_clk_slow_freq(void);
 uint pico_fatfs_get_clk_fast_freq(void);
 
 /**
+* Set the pad (drive strength, slew rate and Schmitt trigger) of a pin of SPI and SPI PIO
+* It is set to the pin each time before SPI is initialized by f_mount(), also when AUTO switches from SDIO to SPI.
+* The library does not change the pad of a signal not set (the default of the SDK, or the setting of the application, stays).
+* The suitable values depend on the board (e.g. a series resistor on SCK), so the application decides them.
+*
+* @param[in] signal PICO_FATFS_SPI_SCK, PICO_FATFS_SPI_MOSI, PICO_FATFS_SPI_MISO or PICO_FATFS_SPI_CS
+* @param[in] pad the pad to set (copied), or NULL not to change the pad of the signal any more
+*
+* @return false if the signal is invalid
+*/
+bool pico_fatfs_set_spi_pad(pico_fatfs_spi_signal_t signal, const pico_fatfs_pad_t* pad);
+
+/**
 * Set card interface mode
 * Call before f_mount() (also allowed after f_unmount() or a failed f_mount()).
 * PICO_FATFS_IF_AUTO needs pico_fatfs_set_sdio_config() or pico_fatfs_load_auto_default(), otherwise f_mount() fails.
@@ -225,6 +265,19 @@ void pico_fatfs_set_sdio_fallback_enabled(bool enable);
 * @return true if enabled
 */
 bool pico_fatfs_get_sdio_fallback_enabled(void);
+
+/**
+* Set the pad (drive strength, slew rate and Schmitt trigger) of pins of SDIO
+* It is set to the pins each time before SDIO is initialized by f_mount(), also in AUTO.
+* The library does not change the pad of a signal not set (the default of the SDK, or the setting of the application, stays).
+* The suitable values depend on the board (e.g. a series resistor on CLK), so the application decides them.
+*
+* @param[in] signal PICO_FATFS_SDIO_CLK, PICO_FATFS_SDIO_CMD or PICO_FATFS_SDIO_DAT (DAT0 to DAT3 together)
+* @param[in] pad the pad to set (copied), or NULL not to change the pad of the signal any more
+*
+* @return false if the signal is invalid
+*/
+bool pico_fatfs_set_sdio_pad(pico_fatfs_sdio_signal_t signal, const pico_fatfs_pad_t* pad);
 
 /**
 * Load the default for a board wired for both SPI and SDIO
